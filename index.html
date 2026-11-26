@@ -1,0 +1,3293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#06b6d4" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png" />
+  <title>BioStock Pro AI v5.6 — Liquid Glass</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #070d19;
+      --bg-secondary: #0f172a;
+      --accent: #06b6d4;
+      --accent-rgb: 6, 182, 212;
+      --accent-2: #3b82f6;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --glass-bg: rgba(15, 23, 42, 0.58);
+      --glass-bg-strong: rgba(15, 23, 42, 0.82);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-highlight: rgba(255, 255, 255, 0.22);
+      --glass-blur: 24px;
+      --input-bg: rgba(255, 255, 255, 0.07);
+      --shadow-glass: 0 12px 40px rgba(0, 0, 0, 0.38);
+    }
+
+    body.light-mode {
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --glass-bg: rgba(255, 255, 255, 0.64);
+      --glass-bg-strong: rgba(255, 255, 255, 0.88);
+      --glass-border: rgba(15, 23, 42, 0.12);
+      --glass-highlight: rgba(255, 255, 255, 0.85);
+      --input-bg: rgba(15, 23, 42, 0.06);
+      --shadow-glass: 0 12px 36px rgba(15, 23, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    /* Animated Liquid Orbs Background */
+    .liquid-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+      background: radial-gradient(circle at 20% 15%, rgba(var(--accent-rgb), 0.18), transparent 50%),
+                  radial-gradient(circle at 85% 80%, rgba(var(--accent-rgb), 0.14), transparent 55%),
+                  var(--bg-base);
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(70px);
+      opacity: 0.42;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+    .orb-1 {
+      width: 340px; height: 340px;
+      top: -80px; left: -60px;
+      background: var(--accent);
+    }
+    .orb-2 {
+      width: 380px; height: 380px;
+      bottom: -90px; right: -80px;
+      background: var(--accent-2);
+      animation-delay: -6s;
+    }
+    .orb-3 {
+      width: 240px; height: 240px;
+      top: 42%; left: 55%;
+      background: var(--accent);
+      opacity: 0.25;
+      animation-delay: -11s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(28px, -24px) scale(1.08); }
+      100% { transform: translate(-22px, 26px) scale(0.95); }
+    }
+
+    /* Liquid Glass Surfaces */
+    .liquid-glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(var(--glass-blur)) saturate(185%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(185%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-glass), inset 0 1px 0 0 var(--glass-highlight);
+    }
+
+    .liquid-glass-strong {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(200%);
+      -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(200%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-glass), inset 0 1px 0 0 var(--glass-highlight);
+    }
+
+    /* Pill Buttons & Controls */
+    .pill-btn {
+      border-radius: 9999px;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.25);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+    .pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    .pill-accent {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 8px 22px rgba(var(--accent-rgb), 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.38);
+    }
+    .pill-accent:hover {
+      filter: brightness(1.07);
+    }
+
+    .pill-ghost {
+      background: var(--input-bg);
+      color: var(--text-main);
+      border: 1px solid var(--glass-border);
+    }
+    .pill-ghost:hover {
+      background: rgba(var(--accent-rgb), 0.16);
+      border-color: rgba(var(--accent-rgb), 0.45);
+    }
+
+    .pill-input {
+      background: var(--input-bg);
+      color: var(--text-main);
+      border: 1px solid var(--glass-border);
+      border-radius: 9999px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .pill-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.22);
+    }
+
+    .glass-textarea {
+      background: var(--input-bg);
+      color: var(--text-main);
+      border: 1px solid var(--glass-border);
+      border-radius: 1.25rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .glass-textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.22);
+    }
+
+    /* Camera Viewport */
+    .camera-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 310px;
+      border-radius: 1.65rem;
+      overflow: hidden;
+      background: #04070f;
+      border: 1px solid var(--glass-border);
+    }
+    .camera-stage video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .camera-stage canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .mirror-video {
+      transform: scaleX(-1);
+    }
+
+    @keyframes pulseAlert {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+    .low-stock-pulse {
+      animation: pulseAlert 2s infinite;
+      border-color: rgba(239, 68, 68, 0.65) !important;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 9999px; }
+
+    /* Print Styles for Exact Receipt Layout */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #receiptPrintArea, #receiptPrintArea * {
+        visibility: visible !important;
+      }
+      #receiptPrintArea {
+        position: fixed !important;
+        left: 50% !important;
+        top: 16px !important;
+        transform: translateX(-50%) !important;
+        width: 390px !important;
+        max-width: 95vw !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+
+    @keyframes badgePulseGlow {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75);
+      }
+      50% {
+        transform: scale(1.1);
+        box-shadow: 0 0 0 7px rgba(245, 158, 11, 0);
+      }
+    }
+    .return-notif-badge {
+      animation: badgePulseGlow 1.8s infinite ease-in-out;
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.7);
+    }
+  </style>
+</head>
+<body>
+  <div class="liquid-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="liquid-glass-strong w-full max-w-md rounded-[2rem] p-6 sm:p-8 relative overflow-hidden">
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-16 h-16 rounded-full pill-accent flex items-center justify-center text-2xl font-extrabold mb-3 shadow-lg">
+          🛡️
+        </div>
+        <span class="px-3.5 py-1 rounded-full text-xs font-bold tracking-wider uppercase mb-2" style="background: rgba(var(--accent-rgb), 0.18); color: var(--accent); border: 1px solid rgba(var(--accent-rgb), 0.35);">
+          BioStock Pro AI • v5.6
+        </span>
+        <h1 class="text-2xl font-extrabold tracking-tight">Acesso ao Almoxarifado</h1>
+        <p class="text-xs mt-1" style="color: var(--text-muted);">
+          Autenticação multi-operador • Capacidade para até 10 logins simultâneos
+        </p>
+      </div>
+
+      <!-- Active Sessions Indicator -->
+      <div class="liquid-glass rounded-full px-4 py-2.5 mb-5 flex items-center justify-between text-xs">
+        <span class="flex items-center gap-2 font-medium">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          Sessões Simultâneas Ativas
+        </span>
+        <span id="loginSessionsCounter" class="font-mono font-bold px-2.5 py-0.5 rounded-full" style="background: rgba(var(--accent-rgb), 0.2); color: var(--accent);">
+          0 / 10
+        </span>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold mb-1.5 ml-3" style="color: var(--text-muted);">Usuário / Login</label>
+          <input id="loginUserInput" type="text" required autocomplete="username" placeholder="Ex: admin"
+            class="pill-input w-full px-4 py-3 text-sm font-medium" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1.5 ml-3" style="color: var(--text-muted);">Senha</label>
+          <div class="relative">
+            <input id="loginPassInput" type="password" required autocomplete="current-password" placeholder="••••••"
+              class="pill-input w-full px-4 py-3 pr-12 text-sm font-medium" />
+            <button type="button" onclick="toggleLoginPasswordVisibility()"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-xs px-2.5 py-1 rounded-full pill-ghost">
+              👁️
+            </button>
+          </div>
+        </div>
+
+        <div id="loginErrorBox" class="hidden rounded-2xl px-4 py-2.5 text-xs font-semibold bg-red-500/20 border border-red-500/40 text-red-300"></div>
+
+        <button type="submit" class="pill-btn pill-accent w-full py-3.5 text-sm font-bold tracking-wide">
+          🔓 Entrar no Sistema
+        </button>
+      </form>
+
+      <!-- Quick Switch if existing sessions exist on device -->
+      <div id="existingSessionsLoginBox" class="hidden mt-5 pt-4 border-t" style="border-color: var(--glass-border);">
+        <p class="text-[11px] font-semibold uppercase tracking-wider mb-2.5 text-center" style="color: var(--text-muted);">
+          Sessões já conectadas neste dispositivo
+        </p>
+        <div id="existingSessionsLoginList" class="flex flex-wrap gap-2 justify-center"></div>
+      </div>
+
+      <div class="mt-5 text-center text-[11px]" style="color: var(--text-muted);">
+        Acesso padrão: <strong class="font-mono">admin</strong> • Senha: <strong class="font-mono">1234</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="appShell" class="hidden pb-28">
+    <!-- Floating Pill Top Header -->
+    <header class="sticky top-3 z-30 px-3 max-w-5xl mx-auto">
+      <div class="liquid-glass-strong rounded-full px-3.5 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-full pill-accent flex items-center justify-center text-base font-bold shrink-0">
+            🛡️
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-sm tracking-tight truncate">BioStock Pro AI</span>
+              <span id="aiBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 shrink-0">
+                IA Carregando...
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5 text-[11px] truncate" style="color: var(--text-muted);">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+              <span id="currentOperatorLabel" class="truncate font-medium">Operador</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Sessions Switcher Pill -->
+          <button onclick="openSessionsModal()" title="Sessões Simultâneas (até 10)"
+            class="pill-btn pill-ghost px-2.5 py-1.5 text-xs">
+            <span>👥</span>
+            <span id="headerSessionsCount" class="font-mono font-bold" style="color: var(--accent);">1/10</span>
+          </button>
+
+          <!-- Quick Theme Colors Pill -->
+          <button onclick="openColorDrawer()" title="Cores do App e Fundo"
+            class="pill-btn pill-ghost px-2.5 py-1.5 text-xs">
+            <span>🎨</span>
+            <span class="hidden sm:inline">Cores</span>
+          </button>
+
+          <!-- Settings Pill -->
+          <button onclick="openSettingsModal()" title="Configurações"
+            class="pill-btn pill-ghost w-9 h-9 text-sm">
+            ⚙️
+          </button>
+
+          <!-- Logout Pill -->
+          <button onclick="logoutCurrentSession()" title="Sair da Sessão"
+            class="pill-btn px-2.5 py-1.5 text-xs bg-red-500/20 text-red-300 border border-red-500/35 hover:bg-red-500/30">
+            🚪
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Tab Containers -->
+    <main class="max-w-5xl mx-auto px-3 pt-4 space-y-4">
+
+      <!-- ==================== TAB 1: BALCÃO (LIBERAÇÃO) ==================== -->
+      <section id="tab-balcao" class="tab-panel space-y-4">
+        <!-- Facial Reader Card -->
+        <div class="liquid-glass rounded-[1.85rem] p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold flex items-center gap-2">
+                <span>🪪</span> Leitor Facial • Liberação
+              </h2>
+              <p id="balcaoCamStatusText" class="text-xs" style="color: var(--text-muted);">
+                Identificação biométrica automática para retirada
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <!-- Toggle On/Off Facial Reader -->
+              <button id="btnToggleBalcaoCam" onclick="toggleReader('balcao')"
+                class="pill-btn pill-accent px-3.5 py-1.5 text-xs">
+                📷 Ativar Leitor Facial
+              </button>
+
+              <!-- Switch Lens -->
+              <button id="btnSwitchBalcaoLens" onclick="switchCameraLens('balcao')"
+                class="pill-btn pill-ghost px-3 py-1.5 text-xs">
+                🔄 Trocar Lente
+              </button>
+            </div>
+          </div>
+
+          <!-- Camera Viewport or Standby -->
+          <div id="balcaoCamWrapper" class="hidden space-y-2">
+            <div class="camera-stage">
+              <video id="balcaoVideo" autoplay playsinline muted></video>
+              <canvas id="balcaoOverlay"></canvas>
+              <div class="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+                <span id="balcaoLensBadge" class="px-3 py-1 rounded-full text-[11px] font-bold bg-black/60 text-white backdrop-blur-md border border-white/15">
+                  Lente Traseira
+                </span>
+                <span id="balcaoHudPill" class="px-3 py-1 rounded-full text-[11px] font-bold bg-cyan-500/80 text-white backdrop-blur-md">
+                  Procurando rosto...
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div id="balcaoCamStandby" class="rounded-2xl p-4 text-center border border-dashed" style="border-color: var(--glass-border); background: var(--input-bg);">
+            <p class="text-xs font-medium" style="color: var(--text-muted);">
+              Leitor facial em espera. Toque em <strong>Ativar Leitor Facial</strong> para reconhecimento automático ou selecione o colaborador abaixo.
+            </p>
+          </div>
+
+          <div id="balcaoCamError" class="hidden rounded-2xl p-3 text-xs bg-amber-500/20 border border-amber-400/40 text-amber-200"></div>
+
+          <!-- Selected Collaborator Bar -->
+          <div class="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <div class="flex-1 flex items-center gap-2.5 liquid-glass rounded-full px-3.5 py-2">
+              <img id="balcaoCollabAvatar" src="" alt="" class="w-9 h-9 rounded-full object-cover hidden border border-white/25" />
+              <div id="balcaoCollabPlaceholder" class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold" style="background: rgba(var(--accent-rgb), 0.22); color: var(--accent);">
+                👤
+              </div>
+              <div class="min-w-0 flex-1">
+                <div id="balcaoCollabName" class="text-xs font-bold truncate">Nenhum colaborador selecionado</div>
+                <div id="balcaoCollabRole" class="text-[11px] truncate" style="color: var(--text-muted);">Aproxime o rosto ou selecione manualmente</div>
+              </div>
+              <button id="btnRescanBalcao" onclick="resetIdentifiedCollaborator()" class="hidden pill-btn pill-ghost px-2.5 py-1 text-[11px]">
+                🔄 Trocar
+              </button>
+            </div>
+
+            <select id="balcaoManualSelect" onchange="manualSelectCollaborator(this.value)"
+              class="pill-input px-3.5 py-2.5 text-xs font-semibold sm:w-56">
+              <option value="">Selecionar Colaborador...</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Catalog & Cart Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Available Items -->
+          <div class="lg:col-span-7 liquid-glass rounded-[1.85rem] p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold">📦 Selecionar EPIs, Ferramentas e Materiais</h3>
+              <div class="flex gap-1 overflow-x-auto pb-1">
+                <button onclick="setBalcaoCategory('Todos')" data-bcat="Todos" class="bcat-pill pill-btn pill-accent px-3 py-1 text-xs">Todos</button>
+                <button onclick="setBalcaoCategory('EPI')" data-bcat="EPI" class="bcat-pill pill-btn pill-ghost px-3 py-1 text-xs">EPIs</button>
+                <button onclick="setBalcaoCategory('Ferramenta')" data-bcat="Ferramenta" class="bcat-pill pill-btn pill-ghost px-3 py-1 text-xs">Ferramentas</button>
+                <button onclick="setBalcaoCategory('Material')" data-bcat="Material" class="bcat-pill pill-btn pill-ghost px-3 py-1 text-xs">Materiais</button>
+              </div>
+            </div>
+
+            <input id="balcaoSearchInput" oninput="renderBalcaoCatalog()" type="text" placeholder="🔍 Buscar item por nome ou código..."
+              class="pill-input w-full px-4 py-2 text-xs" />
+
+            <div id="balcaoCatalogList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- Release Cart & Observations -->
+          <div class="lg:col-span-5 liquid-glass rounded-[1.85rem] p-4 flex flex-col justify-between space-y-3">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold">🛒 Itens para Liberação</h3>
+                <span id="cartCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold" style="background: rgba(var(--accent-rgb), 0.2); color: var(--accent);">
+                  0 itens
+                </span>
+              </div>
+
+              <div id="balcaoCartList" class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                <p class="text-xs text-center py-6" style="color: var(--text-muted);">
+                  Toque em <strong>+ Adicionar</strong> nos itens ao lado.
+                </p>
+              </div>
+
+              <!-- Observations Field for Release -->
+              <div>
+                <label class="block text-xs font-semibold mb-1 ml-2" style="color: var(--text-muted);">
+                  📝 Observações da Liberação (opcional)
+                </label>
+                <textarea id="balcaoObsInput" rows="2" placeholder="Ex: Uso na obra Bloco B, tamanho G, troca por desgaste..."
+                  class="glass-textarea w-full px-3.5 py-2 text-xs resize-none"></textarea>
+              </div>
+            </div>
+
+            <button onclick="confirmRelease()" class="pill-btn pill-accent w-full py-3.5 text-sm font-extrabold">
+              ✅ Confirmar Liberação e Gerar Recibo
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: DEVOLVER ==================== -->
+      <section id="tab-devolver" class="tab-panel hidden space-y-4">
+        <div class="liquid-glass rounded-[1.85rem] p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold flex items-center gap-2 flex-wrap">
+                <span>↩️</span> Devolução de Ferramentas e EPIs
+                <span id="devolverHeaderPendingPill" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-mono font-extrabold return-notif-badge">
+                  0 pendentes
+                </span>
+              </h2>
+              <p class="text-xs" style="color: var(--text-muted);">
+                Leia o rosto para filtrar automaticamente ou busque pelo colaborador
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnToggleDevolverCam" onclick="toggleReader('devolver')"
+                class="pill-btn pill-accent px-3.5 py-1.5 text-xs">
+                📷 Ativar Leitor Facial
+              </button>
+              <button onclick="switchCameraLens('devolver')"
+                class="pill-btn pill-ghost px-3 py-1.5 text-xs">
+                🔄 Trocar Lente
+              </button>
+            </div>
+          </div>
+
+          <div id="devolverCamWrapper" class="hidden">
+            <div class="camera-stage">
+              <video id="devolverVideo" autoplay playsinline muted></video>
+              <canvas id="devolverOverlay"></canvas>
+              <div class="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+                <span id="devolverLensBadge" class="px-3 py-1 rounded-full text-[11px] font-bold bg-black/60 text-white backdrop-blur-md">
+                  Lente Traseira
+                </span>
+                <span id="devolverHudPill" class="px-3 py-1 rounded-full text-[11px] font-bold bg-cyan-500/80 text-white backdrop-blur-md">
+                  Aguardando rosto...
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div id="devolverCamError" class="hidden rounded-2xl p-3 text-xs bg-amber-500/20 border border-amber-400/40 text-amber-200"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <select id="devolverCollabFilter" onchange="renderOpenLoans()" class="pill-input px-4 py-2.5 text-xs font-semibold">
+              <option value="ALL">👥 Todos os Colaboradores com Itens</option>
+            </select>
+            <input id="devolverDeliveredByInput" type="text" placeholder="🤝 Entregue por (deixe vazio se for o próprio)"
+              class="pill-input px-4 py-2.5 text-xs" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold mb-1 ml-2" style="color: var(--text-muted);">
+              📝 Observações da Devolução (opcional)
+            </label>
+            <textarea id="devolverObsInput" rows="2" placeholder="Ex: Ferramenta limpa, cabo intacto, devolvido ao fim do turno..."
+              class="glass-textarea w-full px-3.5 py-2 text-xs resize-none"></textarea>
+          </div>
+        </div>
+
+        <div id="openLoansList" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== TAB 3: ESTOQUE ==================== -->
+      <section id="tab-estoque" class="tab-panel hidden space-y-4">
+        <div class="liquid-glass rounded-[1.85rem] p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold">📦 Controle de Estoque</h2>
+              <p class="text-xs" style="color: var(--text-muted);">
+                Materiais, EPIs e Ferramentas com fotos da câmera ou galeria
+              </p>
+            </div>
+            <button onclick="openItemModal()" class="pill-btn pill-accent px-4 py-2 text-xs font-bold">
+              ➕ Novo Item
+            </button>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="estoqueSearchInput" oninput="renderEstoqueGrid()" type="text" placeholder="🔍 Filtrar estoque..."
+              class="pill-input flex-1 px-4 py-2 text-xs" />
+            <div class="flex gap-1 overflow-x-auto">
+              <button onclick="setEstoqueCategory('Todos')" data-ecat="Todos" class="ecat-pill pill-btn pill-accent px-3 py-1.5 text-xs">Todos</button>
+              <button onclick="setEstoqueCategory('EPI')" data-ecat="EPI" class="ecat-pill pill-btn pill-ghost px-3 py-1.5 text-xs">EPIs</button>
+              <button onclick="setEstoqueCategory('Ferramenta')" data-ecat="Ferramenta" class="ecat-pill pill-btn pill-ghost px-3 py-1.5 text-xs">Ferramentas</button>
+              <button onclick="setEstoqueCategory('Material')" data-ecat="Material" class="ecat-pill pill-btn pill-ghost px-3 py-1.5 text-xs">Materiais</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="estoqueGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- ==================== TAB 4: PESSOAS ==================== -->
+      <section id="tab-pessoas" class="tab-panel hidden space-y-4">
+        <div class="liquid-glass rounded-[1.85rem] p-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold">👷 Colaboradores & Biometria Facial</h2>
+            <p class="text-xs" style="color: var(--text-muted);">
+              Cadastro facial automático 128D para liberação e devolução rápidas
+            </p>
+          </div>
+          <button onclick="openPersonModal()" class="pill-btn pill-accent px-4 py-2 text-xs font-bold">
+            ➕ Novo Colaborador
+          </button>
+        </div>
+
+        <div id="pessoasGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- ==================== TAB 5: GESTÃO ==================== -->
+      <section id="tab-gestao" class="tab-panel hidden space-y-4">
+        <!-- KPI Row -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="liquid-glass rounded-3xl p-3.5 text-center">
+            <div class="text-[11px] font-semibold" style="color: var(--text-muted);">Liberações (REC)</div>
+            <div id="kpiReleases" class="text-xl font-extrabold mt-0.5" style="color: var(--accent);">0</div>
+          </div>
+          <div class="liquid-glass rounded-3xl p-3.5 text-center">
+            <div class="text-[11px] font-semibold" style="color: var(--text-muted);">Devoluções (DEV)</div>
+            <div id="kpiReturns" class="text-xl font-extrabold mt-0.5 text-emerald-400">0</div>
+          </div>
+          <div class="liquid-glass rounded-3xl p-3.5 text-center">
+            <div class="text-[11px] font-semibold" style="color: var(--text-muted);">Em Posse</div>
+            <div id="kpiOpenLoans" class="text-xl font-extrabold mt-0.5 text-amber-400">0</div>
+          </div>
+          <div class="liquid-glass rounded-3xl p-3.5 text-center">
+            <div class="text-[11px] font-semibold" style="color: var(--text-muted);">Estoque Baixo</div>
+            <div id="kpiLowStock" class="text-xl font-extrabold mt-0.5 text-red-400">0</div>
+          </div>
+        </div>
+
+        <!-- Filters & Actions -->
+        <div class="liquid-glass rounded-[1.85rem] p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex gap-1.5">
+              <button onclick="setGestaoFilter('ALL')" data-gfilt="ALL" class="gfilt-pill pill-btn pill-accent px-3 py-1.5 text-xs">Todos</button>
+              <button onclick="setGestaoFilter('RELEASE')" data-gfilt="RELEASE" class="gfilt-pill pill-btn pill-ghost px-3 py-1.5 text-xs">Liberações</button>
+              <button onclick="setGestaoFilter('RETURN')" data-gfilt="RETURN" class="gfilt-pill pill-btn pill-ghost px-3 py-1.5 text-xs">Devoluções</button>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="exportReceiptsCSV()" class="pill-btn pill-ghost px-3 py-1.5 text-xs">📊 CSV</button>
+              <button onclick="clearAllHistory()" class="pill-btn px-3 py-1.5 text-xs bg-red-500/20 text-red-300 border border-red-500/35">🗑️ Limpar</button>
+            </div>
+          </div>
+          <input id="gestaoSearchInput" oninput="renderReceiptsHistory()" type="text"
+            placeholder="🔍 Buscar protocolo, colaborador, operador, item ou observação..."
+            class="pill-input w-full px-4 py-2 text-xs" />
+        </div>
+
+        <div id="receiptsHistoryList" class="space-y-3"></div>
+      </section>
+    </main>
+
+    <!-- Floating Pill Bottom Navigation -->
+    <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[96%] max-w-xl">
+      <div class="liquid-glass-strong rounded-full p-1.5 grid grid-cols-5 gap-1">
+        <button onclick="switchTab('balcao')" data-tab="balcao" class="nav-pill pill-btn pill-accent py-2 px-1 flex-col sm:flex-row text-[11px] sm:text-xs">
+          <span>🪪</span><span>Balcão</span>
+        </button>
+        <button onclick="switchTab('devolver')" data-tab="devolver" class="nav-pill pill-btn pill-ghost relative py-2 px-1 flex-col sm:flex-row text-[11px] sm:text-xs">
+          <span>↩️</span><span>Devolver</span>
+          <span id="devolverPendingBadge" class="hidden absolute -top-1.5 right-1.5 sm:static sm:ml-1 min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-mono font-extrabold flex items-center justify-center return-notif-badge" title="Itens pendentes de devolução">
+            0
+          </span>
+        </button>
+        <button onclick="switchTab('estoque')" data-tab="estoque" class="nav-pill pill-btn pill-ghost py-2 px-1 flex-col sm:flex-row text-[11px] sm:text-xs">
+          <span>📦</span><span>Estoque</span>
+        </button>
+        <button onclick="switchTab('pessoas')" data-tab="pessoas" class="nav-pill pill-btn pill-ghost py-2 px-1 flex-col sm:flex-row text-[11px] sm:text-xs">
+          <span>👷</span><span>Pessoas</span>
+        </button>
+        <button onclick="switchTab('gestao')" data-tab="gestao" class="nav-pill pill-btn pill-ghost py-2 px-1 flex-col sm:flex-row text-[11px] sm:text-xs">
+          <span>📑</span><span>Gestão</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ==================== MODAL: ITEM (ESTOQUE + CÂMERA AO VIVO + GALERIA) ==================== -->
+  <div id="itemModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto">
+    <div class="liquid-glass-strong w-full max-w-md rounded-[2rem] p-5 space-y-3.5 my-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="itemModalTitle" class="text-base font-extrabold">➕ Novo Item no Estoque</h3>
+        <button onclick="closeItemModal()" class="pill-btn pill-ghost w-8 h-8 text-xs">✕</button>
+      </div>
+
+      <input type="hidden" id="itemEditId" />
+
+      <!-- Photo Capture Section -->
+      <div class="space-y-2">
+        <div id="itemLiveCamBox" class="hidden space-y-2">
+          <div class="camera-stage" style="max-height: 220px;">
+            <video id="itemVideo" autoplay playsinline muted></video>
+          </div>
+          <div class="flex gap-2 justify-center">
+            <button type="button" onclick="captureItemLivePhoto()" class="pill-btn pill-accent px-4 py-2 text-xs">
+              📸 Capturar Foto
+            </button>
+            <button type="button" onclick="switchCameraLens('item')" class="pill-btn pill-ghost px-3 py-2 text-xs">
+              🔄 Lente
+            </button>
+            <button type="button" onclick="stopItemLiveCamera()" class="pill-btn pill-ghost px-3 py-2 text-xs">
+              Cancelar
+            </button>
+          </div>
+        </div>
+
+        <div id="itemPhotoPreviewBox" class="flex items-center gap-3 liquid-glass rounded-2xl p-3">
+          <img id="itemPhotoPreview" src="" alt="" class="w-16 h-16 rounded-2xl object-cover hidden border border-white/20" />
+          <div id="itemPhotoEmpty" class="w-16 h-16 rounded-2xl flex items-center justify-center text-2xl" style="background: var(--input-bg);">
+            📦
+          </div>
+          <div class="flex-1 space-y-1.5">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="startItemLiveCamera()" class="pill-btn pill-accent px-3 py-1.5 text-[11px]">
+                📷 Câmera Ao Vivo
+              </button>
+              <label class="pill-btn pill-ghost px-3 py-1.5 text-[11px] cursor-pointer">
+                📸 Câmera Nativa
+                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleItemFileUpload(event)" />
+              </label>
+              <label class="pill-btn pill-ghost px-3 py-1.5 text-[11px] cursor-pointer">
+                🖼️ Galeria
+                <input type="file" accept="image/*" class="hidden" onchange="handleItemFileUpload(event)" />
+              </label>
+            </div>
+            <button id="btnRemoveItemPhoto" type="button" onclick="clearItemPhoto()" class="hidden text-[11px] text-red-400 font-semibold">
+              Remover imagem
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Nome do Material / EPI / Ferramenta</label>
+          <input id="itemNameInput" type="text" placeholder="Ex: Capacete de Segurança Classe B" class="pill-input w-full px-4 py-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Categoria</label>
+          <select id="itemCategoryInput" class="pill-input w-full px-3.5 py-2.5 text-xs font-semibold">
+            <option value="EPI">EPI</option>
+            <option value="Ferramenta">Ferramenta</option>
+            <option value="Material">Material</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Código / CA</label>
+          <input id="itemCodeInput" type="text" placeholder="Ex: CA-31469" class="pill-input w-full px-4 py-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Quantidade em Estoque</label>
+          <input id="itemQtyInput" type="number" min="0" value="10" class="pill-input w-full px-4 py-2.5 text-xs font-bold" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Unidade</label>
+          <input id="itemUnitInput" type="text" value="un" placeholder="un, par, cx, m" class="pill-input w-full px-4 py-2.5 text-xs" />
+        </div>
+      </div>
+
+      <button onclick="saveInventoryItem()" class="pill-btn pill-accent w-full py-3 text-xs font-extrabold">
+        💾 Salvar Item no Estoque
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PESSOA (CADASTRO FACIAL) ==================== -->
+  <div id="personModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto">
+    <div class="liquid-glass-strong w-full max-w-md rounded-[2rem] p-5 space-y-3.5 my-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="personModalTitle" class="text-base font-extrabold">👷 Cadastro Biométrico</h3>
+        <button onclick="closePersonModal()" class="pill-btn pill-ghost w-8 h-8 text-xs">✕</button>
+      </div>
+
+      <input type="hidden" id="personEditId" />
+
+      <div class="camera-stage" style="max-height: 240px;">
+        <video id="personVideo" autoplay playsinline muted></video>
+        <canvas id="personOverlay"></canvas>
+        <img id="personCapturedPreview" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover" />
+        <div class="absolute top-2.5 left-2.5 right-2.5 flex justify-between pointer-events-none">
+          <span id="personLensBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-black/65 text-white">Câmera Frontal</span>
+          <span id="personFaceHudStatus" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/85 text-white">Posicione o rosto</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5 justify-center">
+        <button type="button" onclick="capturePersonFaceNow()" class="pill-btn pill-accent px-3.5 py-1.5 text-xs">
+          📸 Capturar Rosto Agora
+        </button>
+        <button type="button" onclick="switchCameraLens('person')" class="pill-btn pill-ghost px-3 py-1.5 text-xs">
+          🔄 Trocar Lente
+        </button>
+        <label class="pill-btn pill-ghost px-3 py-1.5 text-xs cursor-pointer">
+          🖼️ Foto / Câmera Nativa
+          <input type="file" accept="image/*" capture="user" class="hidden" onchange="handlePersonFileUpload(event)" />
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Nome Completo</label>
+          <input id="personNameInput" type="text" placeholder="Ex: Carlos Eduardo Silva" class="pill-input w-full px-4 py-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Função / Cargo</label>
+          <input id="personRoleInput" type="text" placeholder="Ex: Eletricista / Pedreiro" class="pill-input w-full px-4 py-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Matrícula / Setor</label>
+          <input id="personBadgeInput" type="text" placeholder="Ex: MAT-1042" class="pill-input w-full px-4 py-2.5 text-xs" />
+        </div>
+      </div>
+
+      <button onclick="saveCollaborator()" class="pill-btn pill-accent w-full py-3 text-xs font-extrabold">
+        💾 Salvar Colaborador e Biometria
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RECEIPT (EXACT PRINT & PNG 2X) ==================== -->
+  <div id="receiptModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto">
+    <div class="w-full max-w-md space-y-3 my-auto">
+      <!-- Exact Visual Receipt Card -->
+      <div id="receiptPrintArea" class="rounded-[1.75rem] overflow-hidden bg-white text-slate-900 shadow-2xl border border-slate-200">
+        <div id="receiptHeaderBanner" class="p-5 text-white" style="background: linear-gradient(135deg, #06b6d4, #2563eb);">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-[10px] uppercase tracking-widest font-bold opacity-85">BioStock Pro AI • Comprovante Digital</div>
+              <h3 id="recTitle" class="text-lg font-extrabold mt-0.5">COMPROVANTE DE LIBERAÇÃO</h3>
+            </div>
+            <span id="recProtocolPill" class="px-3 py-1 rounded-full text-xs font-mono font-extrabold bg-white/20 backdrop-blur-sm border border-white/30">
+              REC-0001
+            </span>
+          </div>
+        </div>
+
+        <div class="p-5 space-y-3.5 text-xs">
+          <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200/80">
+            <div>
+              <span class="text-[10px] uppercase font-bold text-slate-400 block">Data / Hora</span>
+              <span id="recDate" class="font-semibold text-slate-800">--/--/----</span>
+            </div>
+            <div>
+              <span class="text-[10px] uppercase font-bold text-slate-400 block">Operador Responsável</span>
+              <span id="recOperator" class="font-semibold text-slate-800">Admin</span>
+            </div>
+            <div class="col-span-2 pt-1 border-t border-slate-200/70">
+              <span class="text-[10px] uppercase font-bold text-slate-400 block">Colaborador</span>
+              <span id="recCollab" class="font-extrabold text-sm text-slate-900">Nome do Colaborador</span>
+              <span id="recCollabSub" class="text-[11px] text-slate-500 block">Cargo • Matrícula</span>
+            </div>
+            <div id="recDeliveredByRow" class="hidden col-span-2 pt-1 border-t border-slate-200/70">
+              <span class="text-[10px] uppercase font-bold text-slate-400 block">Entregue por</span>
+              <span id="recDeliveredBy" class="font-bold text-slate-800"></span>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-[10px] uppercase font-bold text-slate-400 mb-1.5">Itens Registrados</div>
+            <div id="recItemsList" class="divide-y divide-slate-200 border border-slate-200 rounded-2xl overflow-hidden"></div>
+          </div>
+
+          <div id="recObsBox" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3">
+            <span class="text-[10px] uppercase font-bold text-amber-700 block">Observações</span>
+            <p id="recObsText" class="text-xs text-slate-800 mt-0.5 whitespace-pre-wrap"></p>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 text-[11px] text-slate-500">
+            <span id="recBiometricTag" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
+              ✅ Validado no Sistema
+            </span>
+            <span class="font-mono text-[10px]">BioStock v5.6</span>
+          </div>
+
+          <div class="pt-5 text-center">
+            <div class="border-t border-slate-400 w-3/4 mx-auto pt-1 text-[10px] text-slate-500 font-semibold">
+              Assinatura / Confirmação Digital
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Receipt Action Pills -->
+      <div class="liquid-glass-strong rounded-full p-2 flex items-center justify-between gap-2">
+        <button onclick="downloadReceiptPNG()" class="pill-btn pill-accent flex-1 py-2.5 text-xs">
+          🖼️ Salvar Imagem (PNG)
+        </button>
+        <button onclick="window.print()" class="pill-btn pill-ghost flex-1 py-2.5 text-xs">
+          🖨️ Imprimir / PDF
+        </button>
+        <button onclick="closeReceiptModal()" class="pill-btn pill-ghost px-4 py-2.5 text-xs">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SIMULTANEOUS SESSIONS (UP TO 10) ==================== -->
+  <div id="sessionsModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-3">
+    <div class="liquid-glass-strong w-full max-w-md rounded-[2rem] p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold">👥 Sessões Simultâneas</h3>
+          <p class="text-xs" style="color: var(--text-muted);">Limite de até 10 operadores conectados ao mesmo tempo</p>
+        </div>
+        <button onclick="closeSessionsModal()" class="pill-btn pill-ghost w-8 h-8 text-xs">✕</button>
+      </div>
+
+      <div class="flex items-center justify-between liquid-glass rounded-full px-4 py-2 text-xs">
+        <span>Capacidade Ocupada</span>
+        <span id="modalSessionsBadge" class="font-mono font-extrabold" style="color: var(--accent);">1 / 10</span>
+      </div>
+
+      <div id="activeSessionsList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+
+      <div class="flex gap-2">
+        <button onclick="switchToLoginScreenForNewUser()" class="pill-btn pill-accent flex-1 py-2.5 text-xs">
+          ➕ Conectar Outro Operador
+        </button>
+        <button onclick="closeSessionsModal()" class="pill-btn pill-ghost px-4 py-2.5 text-xs">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: QUICK THEME & BACKGROUND COLORS ==================== -->
+  <div id="colorModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-md flex items-center justify-center p-3">
+    <div class="liquid-glass-strong w-full max-w-md rounded-[2rem] p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold">🎨 Cores do App & Fundo</h3>
+        <button onclick="closeColorDrawer()" class="pill-btn pill-ghost w-8 h-8 text-xs">✕</button>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold mb-2" style="color: var(--text-muted);">Cor de Fundo do Aplicativo</label>
+        <div id="bgPresetsGrid" class="grid grid-cols-3 gap-2"></div>
+        <div class="mt-2.5 flex items-center justify-between liquid-glass rounded-full px-3.5 py-2 text-xs">
+          <span>Cor de Fundo Personalizada</span>
+          <input id="customBgColorPicker" type="color" onchange="applyCustomBgColor(this.value)" class="w-8 h-6 rounded-full cursor-pointer bg-transparent border-0" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold mb-2" style="color: var(--text-muted);">Cor de Destaque (Botões e Vidro)</label>
+        <div id="accentPresetsGrid" class="grid grid-cols-5 gap-2"></div>
+        <div class="mt-2.5 flex items-center justify-between liquid-glass rounded-full px-3.5 py-2 text-xs">
+          <span>Cor de Destaque Livre</span>
+          <input id="customAccentColorPicker" type="color" onchange="applyCustomAccentColor(this.value)" class="w-8 h-6 rounded-full cursor-pointer bg-transparent border-0" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SETTINGS (FULL CONFIG) ==================== -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto">
+    <div class="liquid-glass-strong w-full max-w-lg rounded-[2rem] p-5 space-y-4 my-auto max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold">⚙️ Configurações do BioStock Pro AI</h3>
+        <button onclick="closeSettingsModal()" class="pill-btn pill-ghost w-8 h-8 text-xs">✕</button>
+      </div>
+
+      <!-- 1. Camera & Facial AI Diagnostics -->
+      <div class="liquid-glass rounded-3xl p-4 space-y-3">
+        <h4 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--accent);">📷 Câmera & Reconhecimento Facial</h4>
+
+        <div class="flex items-center justify-between text-xs">
+          <span>Lente Padrão do Leitor</span>
+          <select id="cfgDefaultLens" onchange="saveSettingsFromUI()" class="pill-input px-3 py-1.5 text-xs font-semibold">
+            <option value="environment">Câmera Traseira</option>
+            <option value="user">Câmera Frontal</option>
+          </select>
+        </div>
+
+        <label class="flex items-center justify-between text-xs cursor-pointer">
+          <span>Iniciar leitor facial automaticamente ao abrir Balcão</span>
+          <input id="cfgAutoStartCam" type="checkbox" onchange="saveSettingsFromUI()" class="w-4 h-4 accent-cyan-500" />
+        </label>
+
+        <label class="flex items-center justify-between text-xs cursor-pointer">
+          <span>Identificação automática contínua no Balcão</span>
+          <input id="cfgAutoIdentify" type="checkbox" onchange="saveSettingsFromUI()" class="w-4 h-4 accent-cyan-500" />
+        </label>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span>Sensibilidade Biométrica (Distância Máx.)</span>
+            <span id="cfgThresholdVal" class="font-mono font-bold">0.50</span>
+          </div>
+          <input id="cfgThreshold" type="range" min="0.35" max="0.65" step="0.02" value="0.50"
+            oninput="document.getElementById('cfgThresholdVal').textContent=this.value; saveSettingsFromUI();"
+            class="w-full accent-cyan-500" />
+        </div>
+
+        <button type="button" onclick="runCameraDiagnostic()" class="pill-btn pill-ghost w-full py-2 text-xs">
+          🩺 Diagnosticar Câmeras Disponíveis no Dispositivo
+        </button>
+        <div id="cameraDiagResult" class="hidden rounded-2xl p-3 text-[11px] font-mono bg-black/30 border border-white/10 whitespace-pre-wrap"></div>
+      </div>
+
+      <!-- 2. Low Stock & Sound Alert -->
+      <div class="liquid-glass rounded-3xl p-4 space-y-3">
+        <h4 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--accent);">🔔 Estoque Baixo & Alerta Sonoro</h4>
+
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span>Quantidade Mínima (Estoque Baixo)</span>
+          <input id="cfgLowStockLimit" type="number" min="1" max="500" onchange="saveSettingsFromUI()"
+            class="pill-input w-20 px-3 py-1.5 text-xs text-center font-bold" />
+        </div>
+
+        <div class="flex gap-1.5 flex-wrap">
+          <button type="button" onclick="setQuickLowStock(3)" class="pill-btn pill-ghost px-2.5 py-1 text-[11px]">3 un</button>
+          <button type="button" onclick="setQuickLowStock(5)" class="pill-btn pill-ghost px-2.5 py-1 text-[11px]">5 un</button>
+          <button type="button" onclick="setQuickLowStock(10)" class="pill-btn pill-ghost px-2.5 py-1 text-[11px]">10 un</button>
+          <button type="button" onclick="setQuickLowStock(15)" class="pill-btn pill-ghost px-2.5 py-1 text-[11px]">15 un</button>
+        </div>
+
+        <label class="flex items-center justify-between text-xs cursor-pointer">
+          <span>Ativar Alerta Sonoro de Estoque Baixo</span>
+          <input id="cfgSoundEnabled" type="checkbox" onchange="saveSettingsFromUI()" class="w-4 h-4 accent-cyan-500" />
+        </label>
+
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <select id="cfgSoundStyle" onchange="saveSettingsFromUI()" class="pill-input flex-1 px-3 py-1.5 text-xs">
+            <option value="beep">Bipe Duplo de Atenção</option>
+            <option value="alarm">Alarme Industrial</option>
+            <option value="bell">Sino de Almoxarifado</option>
+            <option value="sonar">Pulso Sonar</option>
+          </select>
+          <button type="button" onclick="playAlertSound(true)" class="pill-btn pill-accent px-3.5 py-1.5 text-xs">
+            🔊 Testar Som
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. Operators Management (Up to 10 simultaneous logins) -->
+      <div class="liquid-glass rounded-3xl p-4 space-y-3">
+        <h4 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--accent);">🔐 Operadores & Logins (Máx. 10 Simultâneos)</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="newOpName" type="text" placeholder="Nome do Operador" class="pill-input px-3 py-2 text-xs" />
+          <input id="newOpUser" type="text" placeholder="Login" class="pill-input px-3 py-2 text-xs" />
+          <input id="newOpPass" type="text" placeholder="Senha" class="pill-input px-3 py-2 text-xs" />
+        </div>
+        <button type="button" onclick="addOperatorAccount()" class="pill-btn pill-accent w-full py-2 text-xs">
+          ➕ Cadastrar Novo Operador
+        </button>
+        <div id="operatorsAccountList" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+      </div>
+
+      <!-- 4. Backup & Export -->
+      <div class="liquid-glass rounded-3xl p-4 space-y-2.5">
+        <h4 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--accent);">💾 Backup & Dados</h4>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="exportFullBackupJSON()" class="pill-btn pill-ghost py-2 text-xs">⬇️ Backup JSON</button>
+          <label class="pill-btn pill-ghost py-2 text-xs cursor-pointer">
+            ⬆️ Restaurar JSON
+            <input type="file" accept=".json" class="hidden" onchange="importFullBackupJSON(event)" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LIGHTBOX IMAGE VIEWER ==================== -->
+  <div id="lightboxModal" onclick="this.classList.add('hidden')" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <img id="lightboxImg" src="" alt="" class="max-w-full max-h-[85vh] rounded-3xl shadow-2xl border border-white/20" />
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-2">
+    <div id="toastMsg" class="liquid-glass-strong px-4 py-2 rounded-full text-xs font-bold shadow-xl"></div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. STATE, STORAGE & MULTI-LOGIN (UP TO 10 SIMULTANEOUS SESSIONS)
+       ========================================================================= */
+    const STORAGE_KEYS = {
+      USERS: 'biostock_v54_users',
+      SESSIONS: 'biostock_v54_sessions',
+      TAB_SESSION: 'biostock_v54_tab_session_id',
+      ITEMS: 'biostock_v54_items',
+      PEOPLE: 'biostock_v54_people',
+      LOANS: 'biostock_v54_loans',
+      RECEIPTS: 'biostock_v54_receipts',
+      SETTINGS: 'biostock_v54_settings'
+    };
+
+    const MAX_SIMULTANEOUS_SESSIONS = 10;
+
+    const BG_PRESETS = [
+      { name: 'Abismo Neural', base: '#070d19', sec: '#0f172a' },
+      { name: 'Noite Grafite', base: '#111827', sec: '#1f2937' },
+      { name: 'Oceano Profundo', base: '#04141c', sec: '#0a2533' },
+      { name: 'Púrpura Cósmico', base: '#120924', sec: '#1e1038' },
+      { name: 'Floresta Escura', base: '#061712', sec: '#0d2b22' },
+      { name: 'Carbono Puro', base: '#09090b', sec: '#18181b' },
+      { name: 'Azul Marinho', base: '#0a1128', sec: '#122147' },
+      { name: 'Vidro Claro', base: '#e2e8f0', sec: '#f8fafc' },
+      { name: 'Areia Suave', base: '#ede9df', sec: '#faf8f5' }
+    ];
+
+    const ACCENT_PRESETS = [
+      { name: 'Ciano', c1: '#06b6d4', c2: '#3b82f6' },
+      { name: 'Esmeralda', c1: '#10b981', c2: '#059669' },
+      { name: 'Safira', c1: '#3b82f6', c2: '#6366f1' },
+      { name: 'Ametista', c1: '#8b5cf6', c2: '#ec4899' },
+      { name: 'Laranja', c1: '#f97316', c2: '#ef4444' },
+      { name: 'Rubi', c1: '#e11d48', c2: '#be123c' },
+      { name: 'Teal', c1: '#14b8a6', c2: '#0d9488' },
+      { name: 'Âmbar', c1: '#f59e0b', c2: '#d97706' },
+      { name: 'Índigo', c1: '#6366f1', c2: '#4f46e5' },
+      { name: 'Rosa Neon', c1: '#ec4899', c2: '#db2777' }
+    ];
+
+    let state = {
+      users: [],
+      sessions: [],
+      currentSessionId: null,
+      items: [],
+      people: [],
+      loans: [],
+      receipts: [],
+      settings: {
+        bgBase: '#070d19',
+        bgSec: '#0f172a',
+        accent: '#06b6d4',
+        accent2: '#3b82f6',
+        lowStockLimit: 5,
+        soundEnabled: true,
+        soundStyle: 'beep',
+        defaultLens: 'environment',
+        autoStartCam: false,
+        autoIdentify: true,
+        threshold: 0.50
+      },
+      activeTab: 'balcao',
+      balcaoCategory: 'Todos',
+      estoqueCategory: 'Todos',
+      gestaoFilter: 'ALL',
+      selectedCollaboratorId: null,
+      cart: [],
+      currentReceipt: null,
+      tempItemPhoto: '',
+      tempPersonPhoto: '',
+      tempPersonDescriptor: null,
+      faceModelsLoaded: false
+    };
+
+    function loadInitialData() {
+      // Users
+      const savedUsers = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || 'null');
+      state.users = savedUsers && savedUsers.length ? savedUsers : [
+        { id: 'u1', name: 'Administrador Geral', username: 'admin', password: '1234', role: 'Admin' },
+        { id: 'u2', name: 'Almoxarife Turno A', username: 'almox1', password: '1234', role: 'Operador' }
+      ];
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(state.users));
+
+      // Settings
+      const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || 'null');
+      if (savedSettings) state.settings = { ...state.settings, ...savedSettings };
+
+      // Demo Items
+      const savedItems = JSON.parse(localStorage.getItem(STORAGE_KEYS.ITEMS) || 'null');
+      state.items = savedItems || [
+        { id: 'itm1', name: 'Capacete de Segurança Branco', category: 'EPI', code: 'CA-31469', qty: 18, unit: 'un', photo: '' },
+        { id: 'itm2', name: 'Luva Vaqueta Petroleira', category: 'EPI', code: 'CA-15890', qty: 4, unit: 'par', photo: '' },
+        { id: 'itm3', name: 'Óculos de Proteção Incolor', category: 'EPI', code: 'CA-11268', qty: 25, unit: 'un', photo: '' },
+        { id: 'itm4', name: 'Furadeira de Impacto 750W', category: 'Ferramenta', code: 'FER-012', qty: 6, unit: 'un', photo: '' },
+        { id: 'itm5', name: 'Chave Inglesa Ajustável 10"', category: 'Ferramenta', code: 'FER-034', qty: 3, unit: 'un', photo: '' },
+        { id: 'itm6', name: 'Fita Isolante Antichama 20m', category: 'Material', code: 'MAT-089', qty: 40, unit: 'un', photo: '' }
+      ];
+
+      // Demo Collaborators
+      const savedPeople = JSON.parse(localStorage.getItem(STORAGE_KEYS.PEOPLE) || 'null');
+      state.people = savedPeople || [
+        { id: 'p1', name: 'João Marcos Almeida', role: 'Técnico Elétrico', badge: 'MAT-101', photo: '', descriptor: null },
+        { id: 'p2', name: 'Fernanda Costa Souza', role: 'Engenheira de Segurança', badge: 'MAT-102', photo: '', descriptor: null }
+      ];
+
+      state.loans = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOANS) || '[]');
+      state.receipts = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECEIPTS) || '[]');
+      syncSessionsFromStorage();
+    }
+
+    function persistAll() {
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(state.users));
+      localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(state.items));
+      localStorage.setItem(STORAGE_KEYS.PEOPLE, JSON.stringify(state.people));
+      localStorage.setItem(STORAGE_KEYS.LOANS, JSON.stringify(state.loans));
+      localStorage.setItem(STORAGE_KEYS.RECEIPTS, JSON.stringify(state.receipts));
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+    }
+
+    function syncSessionsFromStorage() {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSIONS) || '[]');
+      // Keep valid sessions (expire inactive > 24h)
+      const now = Date.now();
+      state.sessions = raw.filter(s => (now - s.lastActive) < 24 * 60 * 60 * 1000);
+      localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions));
+
+      const tabSid = sessionStorage.getItem(STORAGE_KEYS.TAB_SESSION);
+      if (tabSid && state.sessions.some(s => s.sessionId === tabSid)) {
+        state.currentSessionId = tabSid;
+      } else {
+        state.currentSessionId = null;
+      }
+      updateSessionUI();
+    }
+
+    function getCurrentSession() {
+      return state.sessions.find(s => s.sessionId === state.currentSessionId) || null;
+    }
+
+    function updateSessionUI() {
+      const count = state.sessions.length;
+      const counterText = `${count} / ${MAX_SIMULTANEOUS_SESSIONS}`;
+      const el1 = document.getElementById('loginSessionsCounter');
+      const el2 = document.getElementById('headerSessionsCount');
+      const el3 = document.getElementById('modalSessionsBadge');
+      if (el1) el1.textContent = counterText;
+      if (el2) el2.textContent = `${count}/${MAX_SIMULTANEOUS_SESSIONS}`;
+      if (el3) el3.textContent = counterText;
+
+      const cur = getCurrentSession();
+      const opLabel = document.getElementById('currentOperatorLabel');
+      if (cur && opLabel) {
+        opLabel.textContent = `${cur.name} (@${cur.username})`;
+      }
+
+      // Render quick-attach sessions on login screen
+      const box = document.getElementById('existingSessionsLoginBox');
+      const list = document.getElementById('existingSessionsLoginList');
+      if (box && list) {
+        if (state.sessions.length > 0) {
+          box.classList.remove('hidden');
+          list.innerHTML = state.sessions.map(s => `
+            <button type="button" onclick="attachToExistingSession('${s.sessionId}')"
+              class="pill-btn pill-ghost px-3 py-1.5 text-[11px]">
+              🟢 ${escapeHtml(s.name)}
+            </button>
+          `).join('');
+        } else {
+          box.classList.add('hidden');
+        }
+      }
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      syncSessionsFromStorage();
+      const username = document.getElementById('loginUserInput').value.trim();
+      const password = document.getElementById('loginPassInput').value.trim();
+      const errBox = document.getElementById('loginErrorBox');
+
+      const user = state.users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+      if (!user) {
+        errBox.textContent = '❌ Usuário ou senha inválidos.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      if (state.sessions.length >= MAX_SIMULTANEOUS_SESSIONS) {
+        errBox.textContent = `⚠️ Limite máximo atingido (${MAX_SIMULTANEOUS_SESSIONS}/${MAX_SIMULTANEOUS_SESSIONS} logins simultâneos ativos). Encerre uma sessão para entrar.`;
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      errBox.classList.add('hidden');
+      const sid = 'SES-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+      const newSession = {
+        sessionId: sid,
+        userId: user.id,
+        name: user.name,
+        username: user.username,
+        role: user.role,
+        loginAt: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+        lastActive: Date.now()
+      };
+
+      state.sessions.push(newSession);
+      localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions));
+      sessionStorage.setItem(STORAGE_KEYS.TAB_SESSION, sid);
+      state.currentSessionId = sid;
+
+      enterApp();
+      showToast(`Bem-vindo(a), ${user.name}! (${state.sessions.length}/10 sessões)`);
+    });
+
+    function attachToExistingSession(sid) {
+      syncSessionsFromStorage();
+      const found = state.sessions.find(s => s.sessionId === sid);
+      if (!found) return;
+      found.lastActive = Date.now();
+      localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions));
+      sessionStorage.setItem(STORAGE_KEYS.TAB_SESSION, sid);
+      state.currentSessionId = sid;
+      enterApp();
+      showToast(`Conectado como ${found.name}`);
+    }
+
+    function logoutCurrentSession() {
+      CameraManager.stopAll();
+      if (state.currentSessionId) {
+        state.sessions = state.sessions.filter(s => s.sessionId !== state.currentSessionId);
+        localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions));
+        sessionStorage.removeItem(STORAGE_KEYS.TAB_SESSION);
+        state.currentSessionId = null;
+      }
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      updateSessionUI();
+    }
+
+    function switchToLoginScreenForNewUser() {
+      CameraManager.stopAll();
+      closeSessionsModal();
+      sessionStorage.removeItem(STORAGE_KEYS.TAB_SESSION);
+      state.currentSessionId = null;
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('loginUserInput').value = '';
+      document.getElementById('loginPassInput').value = '';
+      updateSessionUI();
+    }
+
+    function terminateRemoteSession(sid) {
+      state.sessions = state.sessions.filter(s => s.sessionId !== sid);
+      localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions));
+      if (sid === state.currentSessionId) {
+        logoutCurrentSession();
+        return;
+      }
+      updateSessionUI();
+      renderActiveSessionsList();
+      showToast('Sessão encerrada.');
+    }
+
+    function toggleLoginPasswordVisibility() {
+      const inp = document.getElementById('loginPassInput');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEYS.SESSIONS) {
+        syncSessionsFromStorage();
+        if (!state.currentSessionId && !document.getElementById('appShell').classList.contains('hidden')) {
+          logoutCurrentSession();
+        }
+        renderActiveSessionsList();
+      }
+    });
+
+    function enterApp() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      updateSessionUI();
+      renderAll();
+      if (state.settings.autoStartCam && state.activeTab === 'balcao') {
+        CameraManager.start('balcao', state.settings.defaultLens);
+      }
+    }
+
+    /* =========================================================================
+       2. CENTRALIZED CAMERA MANAGER (GUARANTEES RELIABLE HARDWARE ACCESS)
+       ========================================================================= */
+    const CameraManager = {
+      activeTarget: null, // 'balcao' | 'devolver' | 'item' | 'person'
+      stream: null,
+      lensByTarget: {
+        balcao: 'environment',
+        devolver: 'environment',
+        item: 'environment',
+        person: 'user'
+      },
+      deviceIds: [],
+      deviceIndex: 0,
+      rafId: null,
+      autoCaptureFrames: 0,
+
+      async stopAll() {
+        if (this.rafId) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+        this.autoCaptureFrames = 0;
+
+        if (this.stream) {
+          try {
+            this.stream.getTracks().forEach(track => track.stop());
+          } catch (err) {
+            console.warn('Erro ao parar tracks:', err);
+          }
+          this.stream = null;
+        }
+
+        ['balcaoVideo', 'devolverVideo', 'itemVideo', 'personVideo'].forEach(id => {
+          const v = document.getElementById(id);
+          if (v) {
+            v.pause();
+            v.srcObject = null;
+          }
+        });
+
+        this.activeTarget = null;
+        this.updateReaderButtonsUI();
+      },
+
+      updateReaderButtonsUI() {
+        const bBtn = document.getElementById('btnToggleBalcaoCam');
+        const bWrap = document.getElementById('balcaoCamWrapper');
+        const bStandby = document.getElementById('balcaoCamStandby');
+        if (bBtn && bWrap && bStandby) {
+          if (this.activeTarget === 'balcao') {
+            bBtn.innerHTML = '⏹️ Desativar Leitor Facial';
+            bBtn.classList.remove('pill-accent');
+            bBtn.classList.add('bg-red-500/80', 'text-white');
+            bWrap.classList.remove('hidden');
+            bStandby.classList.add('hidden');
+          } else {
+            bBtn.innerHTML = '📷 Ativar Leitor Facial';
+            bBtn.classList.add('pill-accent');
+            bBtn.classList.remove('bg-red-500/80', 'text-white');
+            bWrap.classList.add('hidden');
+            bStandby.classList.remove('hidden');
+          }
+        }
+
+        const dBtn = document.getElementById('btnToggleDevolverCam');
+        const dWrap = document.getElementById('devolverCamWrapper');
+        if (dBtn && dWrap) {
+          if (this.activeTarget === 'devolver') {
+            dBtn.innerHTML = '⏹️ Desativar Leitor Facial';
+            dBtn.classList.remove('pill-accent');
+            dBtn.classList.add('bg-red-500/80', 'text-white');
+            dWrap.classList.remove('hidden');
+          } else {
+            dBtn.innerHTML = '📷 Ativar Leitor Facial';
+            dBtn.classList.add('pill-accent');
+            dBtn.classList.remove('bg-red-500/80', 'text-white');
+            dWrap.classList.add('hidden');
+          }
+        }
+      },
+
+      async start(target, preferredFacing = null, specificDeviceId = null) {
+        await this.stopAll();
+        // Wait 140ms so Android OS unlocks hardware camera cleanly
+        await new Promise(r => setTimeout(r, 140));
+
+        const facing = preferredFacing || this.lensByTarget[target] || 'environment';
+        this.lensByTarget[target] = facing;
+
+        const videoMap = {
+          balcao: document.getElementById('balcaoVideo'),
+          devolver: document.getElementById('devolverVideo'),
+          item: document.getElementById('itemVideo'),
+          person: document.getElementById('personVideo')
+        };
+        const errMap = {
+          balcao: document.getElementById('balcaoCamError'),
+          devolver: document.getElementById('devolverCamError')
+        };
+
+        const videoEl = videoMap[target];
+        if (!videoEl) return false;
+
+        if (errMap[target]) errMap[target].classList.add('hidden');
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          const msg = '⚠️ Câmera ao vivo bloqueada neste navegador/contexto (requer HTTPS ou localhost). Use o botão "Câmera Nativa" ou "Galeria".';
+          if (errMap[target]) {
+            errMap[target].textContent = msg;
+            errMap[target].classList.remove('hidden');
+          } else {
+            showToast(msg);
+          }
+          return false;
+        }
+
+        // Progressive fallback constraint list so it NEVER fails with OverconstrainedError
+        const attempts = [];
+        if (specificDeviceId) {
+          attempts.push({ video: { deviceId: { exact: specificDeviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        }
+        attempts.push({ video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        attempts.push({ video: { facingMode: facing }, audio: false });
+        attempts.push({ video: true, audio: false });
+
+        let acquiredStream = null;
+        let lastError = null;
+
+        for (const constraints of attempts) {
+          try {
+            acquiredStream = await navigator.mediaDevices.getUserMedia(constraints);
+            if (acquiredStream) break;
+          } catch (err) {
+            lastError = err;
+          }
+        }
+
+        if (!acquiredStream) {
+          const humanMsg = this.formatCameraError(lastError);
+          if (errMap[target]) {
+            errMap[target].textContent = humanMsg;
+            errMap[target].classList.remove('hidden');
+          } else {
+            showToast(humanMsg);
+          }
+          return false;
+        }
+
+        this.stream = acquiredStream;
+        this.activeTarget = target;
+
+        // Refresh device list now that permission was granted
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          this.deviceIds = devices.filter(d => d.kind === 'videoinput').map(d => d.deviceId);
+        } catch (_) {}
+
+        // Apply mirror ONLY for front camera
+        const trackSettings = acquiredStream.getVideoTracks()[0]?.getSettings?.() || {};
+        const actualFacing = trackSettings.facingMode || facing;
+        if (actualFacing === 'user') {
+          videoEl.classList.add('mirror-video');
+        } else {
+          videoEl.classList.remove('mirror-video');
+        }
+
+        videoEl.muted = true;
+        videoEl.playsInline = true;
+        videoEl.setAttribute('playsinline', '');
+        videoEl.setAttribute('muted', '');
+        videoEl.srcObject = acquiredStream;
+
+        await new Promise((resolve) => {
+          if (videoEl.readyState >= 2) return resolve();
+          videoEl.onloadedmetadata = () => resolve();
+          setTimeout(resolve, 1000);
+        });
+
+        try {
+          await videoEl.play();
+        } catch (playErr) {
+          console.warn('Autoplay play() aviso:', playErr);
+        }
+
+        this.updateLensLabels(target, actualFacing, trackSettings);
+        this.updateReaderButtonsUI();
+
+        if (target === 'balcao' || target === 'devolver' || target === 'person') {
+          this.startDetectionLoop(target, videoEl);
+        }
+        return true;
+      },
+
+      updateLensLabels(target, facing, settings) {
+        const res = settings.width && settings.height ? ` • ${settings.width}×${settings.height}` : '';
+        const text = (facing === 'user' ? 'Câmera Frontal' : 'Câmera Traseira') + res;
+        if (target === 'balcao') document.getElementById('balcaoLensBadge').textContent = text;
+        if (target === 'devolver') document.getElementById('devolverLensBadge').textContent = text;
+        if (target === 'person') document.getElementById('personLensBadge').textContent = text;
+      },
+
+      async switchLens(target) {
+        const nextFacing = (this.lensByTarget[target] === 'environment') ? 'user' : 'environment';
+        this.lensByTarget[target] = nextFacing;
+
+        // If device has 3+ cameras (wide/macro/tele) and we are currently running on this target, cycle deviceId if helpful
+        if (this.activeTarget === target && this.deviceIds.length > 2) {
+          this.deviceIndex = (this.deviceIndex + 1) % this.deviceIds.length;
+          await this.start(target, nextFacing, this.deviceIds[this.deviceIndex]);
+        } else {
+          await this.start(target, nextFacing);
+        }
+      },
+
+      formatCameraError(err) {
+        if (!err) return '❌ Não foi possível acessar a câmera.';
+        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+          return '🚫 Permissão de câmera negada. Libere o acesso à câmera nas configurações do navegador/Android.';
+        }
+        if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+          return '📷 Nenhuma câmera física foi detectada neste dispositivo.';
+        }
+        if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+          return '⚠️ A câmera está ocupada por outro aplicativo. Feche outros apps e tente novamente.';
+        }
+        return `⚠️ Erro na câmera (${err.name}): ${err.message || 'verifique permissões'}`;
+      },
+
+      startDetectionLoop(target, videoEl) {
+        const overlayMap = {
+          balcao: document.getElementById('balcaoOverlay'),
+          devolver: document.getElementById('devolverOverlay'),
+          person: document.getElementById('personOverlay')
+        };
+        const canvas = overlayMap[target];
+        let lastProcessTime = 0;
+
+        const loop = async (timestamp) => {
+          if (this.activeTarget !== target) return;
+
+          if (timestamp - lastProcessTime > 260 && videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+            lastProcessTime = timestamp;
+            await processFrameAI(target, videoEl, canvas);
+          }
+          this.rafId = requestAnimationFrame(loop);
+        };
+        this.rafId = requestAnimationFrame(loop);
+      }
+    };
+
+    function toggleReader(target) {
+      if (CameraManager.activeTarget === target) {
+        CameraManager.stopAll();
+        showToast('Leitor facial desativado.');
+      } else {
+        CameraManager.start(target, state.settings.defaultLens);
+      }
+    }
+
+    function switchCameraLens(target) {
+      CameraManager.switchLens(target);
+    }
+
+    /* =========================================================================
+       3. FACE-API.JS NEURAL ENGINE + OFFLINE FALLBACK
+       ========================================================================= */
+    async function initFaceModels() {
+      const badge = document.getElementById('aiBadge');
+      const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights';
+      try {
+        if (typeof faceapi === 'undefined') throw new Error('face-api não carregado');
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+        ]);
+        state.faceModelsLoaded = true;
+        badge.textContent = 'IA Neural 128D Ativa';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0';
+      } catch (err) {
+        state.faceModelsLoaded = false;
+        badge.textContent = 'Modo Offline / Manual';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30 shrink-0';
+      }
+    }
+
+    async function processFrameAI(target, videoEl, canvas) {
+      if (!canvas) return;
+      const w = videoEl.videoWidth;
+      const h = videoEl.videoHeight;
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+
+      if (!state.faceModelsLoaded || typeof faceapi === 'undefined') {
+        // Draw clean framing guide when offline
+        drawHudCorners(ctx, w * 0.25, h * 0.15, w * 0.5, h * 0.7, '#06b6d4');
+        return;
+      }
+
+      try {
+        const detection = await faceapi
+          .detectSingleFace(videoEl, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 }))
+          .withFaceLandmarks()
+          .withFaceDescriptor();
+
+        if (!detection) {
+          CameraManager.autoCaptureFrames = 0;
+          if (target === 'balcao') document.getElementById('balcaoHudPill').textContent = 'Procurando rosto...';
+          if (target === 'devolver') document.getElementById('devolverHudPill').textContent = 'Aguardando rosto...';
+          if (target === 'person') document.getElementById('personFaceHudStatus').textContent = 'Posicione o rosto';
+          return;
+        }
+
+        const box = detection.detection.box;
+        const isMirrored = videoEl.classList.contains('mirror-video');
+        const drawX = isMirrored ? (w - box.x - box.width) : box.x;
+
+        drawHudCorners(ctx, drawX, box.y, box.width, box.height, '#10b981');
+
+        if (target === 'person') {
+          CameraManager.autoCaptureFrames++;
+          const pct = Math.min(100, Math.round((CameraManager.autoCaptureFrames / 4) * 100));
+          document.getElementById('personFaceHudStatus').textContent = `Rosto detectado (${pct}%)`;
+          if (CameraManager.autoCaptureFrames >= 4 && document.getElementById('personCapturedPreview').classList.contains('hidden')) {
+            capturePersonFaceNow(detection.descriptor);
+          }
+          return;
+        }
+
+        // Match against registered collaborators with 128D descriptors
+        const candidates = state.people.filter(p => Array.isArray(p.descriptor) && p.descriptor.length === 128);
+        if (candidates.length === 0) {
+          const pill = document.getElementById(target === 'balcao' ? 'balcaoHudPill' : 'devolverHudPill');
+          if (pill) pill.textContent = 'Rosto detectado (sem biometria cadastrada)';
+          return;
+        }
+
+        let bestPerson = null;
+        let bestDist = 999;
+        for (const person of candidates) {
+          const dist = faceapi.euclideanDistance(detection.descriptor, new Float32Array(person.descriptor));
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestPerson = person;
+          }
+        }
+
+        if (bestPerson && bestDist <= state.settings.threshold) {
+          const conf = Math.max(60, Math.min(99, Math.round((1 - bestDist) * 100)));
+          if (target === 'balcao' && state.settings.autoIdentify) {
+            document.getElementById('balcaoHudPill').textContent = `✅ ${bestPerson.name} (${conf}%)`;
+            if (state.selectedCollaboratorId !== bestPerson.id) {
+              selectCollaborator(bestPerson.id, true);
+            }
+          } else if (target === 'devolver') {
+            document.getElementById('devolverHudPill').textContent = `✅ ${bestPerson.name} (${conf}%)`;
+            const filterSel = document.getElementById('devolverCollabFilter');
+            if (filterSel && filterSel.value !== bestPerson.id) {
+              filterSel.value = bestPerson.id;
+              renderOpenLoans();
+              playConfirmChime();
+              showToast(`Identificado: ${bestPerson.name}`);
+            }
+          }
+        } else {
+          const pill = document.getElementById(target === 'balcao' ? 'balcaoHudPill' : 'devolverHudPill');
+          if (pill) pill.textContent = 'Rosto não reconhecido';
+        }
+      } catch (err) {
+        // Ignore transient frame errors
+      }
+    }
+
+    function drawHudCorners(ctx, x, y, w, h, color) {
+      const len = Math.min(28, w * 0.22, h * 0.22);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(x, y + len); ctx.lineTo(x, y); ctx.lineTo(x + len, y);
+      ctx.moveTo(x + w - len, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + len);
+      ctx.moveTo(x, y + h - len); ctx.lineTo(x, y + h); ctx.lineTo(x + len, y + h);
+      ctx.moveTo(x + w - len, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - len);
+      ctx.stroke();
+    }
+
+    /* =========================================================================
+       4. NAVIGATION & RENDERING
+       ========================================================================= */
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-pill').forEach(btn => {
+        if (btn.dataset.tab === tab) {
+          btn.classList.remove('pill-ghost');
+          btn.classList.add('pill-accent');
+        } else {
+          btn.classList.remove('pill-accent');
+          btn.classList.add('pill-ghost');
+        }
+      });
+
+      if (tab !== 'balcao' && tab !== 'devolver') {
+        CameraManager.stopAll();
+      }
+      renderAll();
+    }
+
+    function updatePendingReturnBadge() {
+      const totalPending = state.loans.reduce((sum, l) => sum + Number(l.qty || 0), 0);
+      const navBadge = document.getElementById('devolverPendingBadge');
+      const headerPill = document.getElementById('devolverHeaderPendingPill');
+
+      if (navBadge) {
+        if (totalPending > 0) {
+          navBadge.textContent = totalPending > 99 ? '99+' : String(totalPending);
+          navBadge.classList.remove('hidden');
+        } else {
+          navBadge.classList.add('hidden');
+        }
+      }
+
+      if (headerPill) {
+        if (totalPending > 0) {
+          headerPill.textContent = `${totalPending} ${totalPending === 1 ? 'item pendente' : 'itens pendentes'}`;
+          headerPill.classList.remove('hidden');
+        } else {
+          headerPill.classList.add('hidden');
+        }
+      }
+    }
+
+    function renderAll() {
+      populateCollaboratorSelects();
+      renderBalcaoCatalog();
+      renderBalcaoCart();
+      renderOpenLoans();
+      renderEstoqueGrid();
+      renderPessoasGrid();
+      renderReceiptsHistory();
+      updateKPIs();
+      updatePendingReturnBadge();
+    }
+
+    function populateCollaboratorSelects() {
+      const bSel = document.getElementById('balcaoManualSelect');
+      const dSel = document.getElementById('devolverCollabFilter');
+      const prevD = dSel.value;
+
+      bSel.innerHTML = `<option value="">Selecionar Colaborador...</option>` +
+        state.people.map(p => `<option value="${p.id}" ${state.selectedCollaboratorId === p.id ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(p.badge)})</option>`).join('');
+
+      dSel.innerHTML = `<option value="ALL">👥 Todos os Colaboradores com Itens</option>` +
+        state.people.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${escapeHtml(p.badge)})</option>`).join('');
+      if (prevD) dSel.value = prevD;
+    }
+
+    /* =========================================================================
+       5. BALCÃO (LIBERAÇÃO)
+       ========================================================================= */
+    function selectCollaborator(personId, viaBiometrics = false) {
+      const person = state.people.find(p => p.id === personId);
+      if (!person) return;
+      state.selectedCollaboratorId = person.id;
+
+      document.getElementById('balcaoCollabName').textContent = person.name;
+      document.getElementById('balcaoCollabRole').textContent = `${person.role} • ${person.badge}` + (viaBiometrics ? ' • ✅ Biometria' : '');
+      document.getElementById('btnRescanBalcao').classList.remove('hidden');
+      document.getElementById('balcaoManualSelect').value = person.id;
+
+      const av = document.getElementById('balcaoCollabAvatar');
+      const ph = document.getElementById('balcaoCollabPlaceholder');
+      if (person.photo) {
+        av.src = person.photo;
+        av.classList.remove('hidden');
+        ph.classList.add('hidden');
+      } else {
+        av.classList.add('hidden');
+        ph.classList.remove('hidden');
+      }
+
+      if (viaBiometrics) {
+        playConfirmChime();
+        showToast(`Colaborador identificado: ${person.name}`);
+      }
+    }
+
+    function manualSelectCollaborator(id) {
+      if (!id) {
+        resetIdentifiedCollaborator();
+        return;
+      }
+      selectCollaborator(id, false);
+    }
+
+    function resetIdentifiedCollaborator() {
+      state.selectedCollaboratorId = null;
+      document.getElementById('balcaoCollabName').textContent = 'Nenhum colaborador selecionado';
+      document.getElementById('balcaoCollabRole').textContent = 'Aproxime o rosto ou selecione manualmente';
+      document.getElementById('btnRescanBalcao').classList.add('hidden');
+      document.getElementById('balcaoManualSelect').value = '';
+      document.getElementById('balcaoCollabAvatar').classList.add('hidden');
+      document.getElementById('balcaoCollabPlaceholder').classList.remove('hidden');
+    }
+
+    function setBalcaoCategory(cat) {
+      state.balcaoCategory = cat;
+      document.querySelectorAll('.bcat-pill').forEach(b => {
+        b.classList.toggle('pill-accent', b.dataset.bcat === cat);
+        b.classList.toggle('pill-ghost', b.dataset.bcat !== cat);
+      });
+      renderBalcaoCatalog();
+    }
+
+    function renderBalcaoCatalog() {
+      const q = document.getElementById('balcaoSearchInput').value.toLowerCase();
+      const list = state.items.filter(i => {
+        const matchCat = state.balcaoCategory === 'Todos' || i.category === state.balcaoCategory;
+        const matchText = i.name.toLowerCase().includes(q) || (i.code || '').toLowerCase().includes(q);
+        return matchCat && matchText;
+      });
+
+      const container = document.getElementById('balcaoCatalogList');
+      if (!list.length) {
+        container.innerHTML = `<p class="text-xs col-span-2 text-center py-6" style="color: var(--text-muted);">Nenhum item encontrado.</p>`;
+        return;
+      }
+
+      container.innerHTML = list.map(item => {
+        const isLow = item.qty <= state.settings.lowStockLimit;
+        return `
+          <div class="liquid-glass rounded-2xl p-2.5 flex items-center gap-2.5 ${isLow ? 'low-stock-pulse' : ''}">
+            ${item.photo
+              ? `<img src="${item.photo}" onclick="openLightbox('${item.photo}')" class="w-12 h-12 rounded-xl object-cover cursor-pointer shrink-0 border border-white/15" />`
+              : `<div class="w-12 h-12 rounded-xl flex items-center justify-center text-lg shrink-0" style="background: var(--input-bg);">${getCategoryEmoji(item.category)}</div>`
+            }
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold truncate">${escapeHtml(item.name)}</div>
+              <div class="text-[10px]" style="color: var(--text-muted);">${item.category} • ${escapeHtml(item.code || 'S/C')}</div>
+              <div class="text-[11px] font-bold mt-0.5 ${item.qty === 0 ? 'text-red-400' : (isLow ? 'text-amber-400' : 'text-emerald-400')}">
+                Disp: ${item.qty} ${escapeHtml(item.unit)}
+              </div>
+            </div>
+            <button onclick="addToCart('${item.id}')" ${item.qty <= 0 ? 'disabled' : ''}
+              class="pill-btn pill-accent px-3 py-1.5 text-xs shrink-0 disabled:opacity-40">
+              + Add
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addToCart(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item || item.qty <= 0) return;
+      const existing = state.cart.find(c => c.itemId === itemId);
+      if (existing) {
+        if (existing.qty >= item.qty) {
+          showToast('Quantidade máxima disponível atingida.');
+          return;
+        }
+        existing.qty++;
+      } else {
+        state.cart.push({ itemId: item.id, name: item.name, category: item.category, unit: item.unit, qty: 1 });
+      }
+      renderBalcaoCart();
+    }
+
+    function updateCartQty(itemId, delta) {
+      const idx = state.cart.findIndex(c => c.itemId === itemId);
+      if (idx === -1) return;
+      const stockItem = state.items.find(i => i.id === itemId);
+      const next = state.cart[idx].qty + delta;
+      if (next <= 0) {
+        state.cart.splice(idx, 1);
+      } else if (stockItem && next <= stockItem.qty) {
+        state.cart[idx].qty = next;
+      }
+      renderBalcaoCart();
+    }
+
+    function renderBalcaoCart() {
+      const box = document.getElementById('balcaoCartList');
+      const totalUnits = state.cart.reduce((s, c) => s + c.qty, 0);
+      document.getElementById('cartCountBadge').textContent = `${totalUnits} ${totalUnits === 1 ? 'item' : 'itens'}`;
+
+      if (!state.cart.length) {
+        box.innerHTML = `<p class="text-xs text-center py-6" style="color: var(--text-muted);">Toque em <strong>+ Add</strong> nos itens ao lado.</p>`;
+        return;
+      }
+
+      box.innerHTML = state.cart.map(c => `
+        <div class="liquid-glass rounded-full px-3.5 py-2 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold truncate">${escapeHtml(c.name)}</div>
+            <div class="text-[10px]" style="color: var(--text-muted);">${c.category}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="updateCartQty('${c.itemId}', -1)" class="pill-btn pill-ghost w-7 h-7 text-xs font-bold">−</button>
+            <span class="font-mono text-xs font-extrabold w-6 text-center">${c.qty}</span>
+            <button onclick="updateCartQty('${c.itemId}', 1)" class="pill-btn pill-ghost w-7 h-7 text-xs font-bold">+</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function confirmRelease() {
+      if (!state.selectedCollaboratorId) {
+        showToast('⚠️ Selecione ou identifique um colaborador primeiro.');
+        return;
+      }
+      if (!state.cart.length) {
+        showToast('⚠️ Adicione pelo menos 1 item para liberar.');
+        return;
+      }
+
+      const person = state.people.find(p => p.id === state.selectedCollaboratorId);
+      const session = getCurrentSession();
+      const obs = document.getElementById('balcaoObsInput').value.trim();
+      const protocol = 'REC-' + String(state.receipts.filter(r => r.type === 'RELEASE').length + 1).padStart(4, '0');
+      const nowStr = new Date().toLocaleString('pt-BR');
+
+      let triggeredLowStock = false;
+
+      // Deduct stock & register open loans
+      for (const c of state.cart) {
+        const stItem = state.items.find(i => i.id === c.itemId);
+        if (stItem) {
+          stItem.qty = Math.max(0, stItem.qty - c.qty);
+          if (stItem.qty <= state.settings.lowStockLimit) triggeredLowStock = true;
+        }
+        state.loans.push({
+          id: 'LN-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+          protocol,
+          personId: person.id,
+          personName: person.name,
+          itemId: c.itemId,
+          itemName: c.name,
+          category: c.category,
+          qty: c.qty,
+          unit: c.unit,
+          date: nowStr
+        });
+      }
+
+      const receipt = {
+        id: 'R-' + Date.now(),
+        protocol,
+        type: 'RELEASE',
+        date: nowStr,
+        operatorName: session ? session.name : 'Operador',
+        operatorUser: session ? session.username : 'admin',
+        personId: person.id,
+        personName: person.name,
+        personRole: person.role,
+        personBadge: person.badge,
+        deliveredBy: '',
+        items: state.cart.map(c => ({ ...c, condition: 'Novo / Bom Estado' })),
+        observations: obs
+      };
+
+      state.receipts.unshift(receipt);
+      state.cart = [];
+      document.getElementById('balcaoObsInput').value = '';
+      persistAll();
+      renderAll();
+
+      if (triggeredLowStock && state.settings.soundEnabled) {
+        playAlertSound(false);
+        showToast('🔔 Atenção: Item atingiu estoque baixo!');
+      } else {
+        playConfirmChime();
+      }
+
+      openReceiptModal(receipt);
+    }
+
+    /* =========================================================================
+       6. DEVOLVER (RETURN FLOW + OBSERVATIONS)
+       ========================================================================= */
+    function adjustReturnQty(loanId, delta, maxQty) {
+      const inp = document.getElementById(`ret-qty-${loanId}`);
+      if (!inp) return;
+      const current = parseInt(inp.value, 10) || 1;
+      const next = Math.min(maxQty, Math.max(1, current + delta));
+      inp.value = next;
+    }
+
+    function setMaxReturnQty(loanId, maxQty) {
+      const inp = document.getElementById(`ret-qty-${loanId}`);
+      if (!inp) return;
+      inp.value = maxQty;
+    }
+
+    function clampReturnQtyInput(loanId, maxQty) {
+      const inp = document.getElementById(`ret-qty-${loanId}`);
+      if (!inp) return;
+      let val = parseInt(inp.value, 10);
+      if (isNaN(val) || val < 1) val = 1;
+      if (val > maxQty) val = maxQty;
+      inp.value = val;
+    }
+
+    function renderOpenLoans() {
+      const filterId = document.getElementById('devolverCollabFilter').value;
+      const list = state.loans.filter(l => filterId === 'ALL' || l.personId === filterId);
+      const container = document.getElementById('openLoansList');
+
+      if (!list.length) {
+        container.innerHTML = `
+          <div class="liquid-glass rounded-[1.85rem] p-8 text-center text-xs" style="color: var(--text-muted);">
+            ✅ Nenhuma ferramenta ou EPI pendente de devolução para este filtro.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(loan => `
+        <div class="liquid-glass rounded-3xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold" style="background: rgba(var(--accent-rgb), 0.2); color: var(--accent);">
+                ${escapeHtml(loan.protocol)}
+              </span>
+              <span class="text-xs font-extrabold">${escapeHtml(loan.personName)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300">
+                Em posse: ${loan.qty} ${escapeHtml(loan.unit)}
+              </span>
+            </div>
+            <div class="text-sm font-bold">${getCategoryEmoji(loan.category)} ${escapeHtml(loan.itemName)}</div>
+            <div class="text-[11px]" style="color: var(--text-muted);">Retirado em: ${escapeHtml(loan.date)}</div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1 rounded-full px-2 py-1 border" style="background: var(--input-bg); border-color: var(--glass-border);" title="Quantidade a devolver">
+              <span class="text-[10px] font-bold pl-1 pr-0.5" style="color: var(--text-muted);">Qtd:</span>
+              <button type="button" onclick="adjustReturnQty('${loan.id}', -1, ${loan.qty})" class="pill-btn pill-ghost w-7 h-7 text-xs font-extrabold">−</button>
+              <input id="ret-qty-${loan.id}" type="number" min="1" max="${loan.qty}" value="${loan.qty}"
+                onchange="clampReturnQtyInput('${loan.id}', ${loan.qty})"
+                class="w-12 text-center bg-transparent font-mono text-xs font-extrabold focus:outline-none" />
+              <button type="button" onclick="adjustReturnQty('${loan.id}', 1, ${loan.qty})" class="pill-btn pill-ghost w-7 h-7 text-xs font-extrabold">+</button>
+              <button type="button" onclick="setMaxReturnQty('${loan.id}', ${loan.qty})" class="pill-btn pill-ghost px-2 py-1 text-[10px] font-bold" style="color: var(--accent);">Máx</button>
+            </div>
+
+            <select id="cond-${loan.id}" class="pill-input px-3 py-2 text-xs font-semibold">
+              <option value="Bom Estado">🟢 Bom Estado</option>
+              <option value="Desgaste Normal">🟡 Desgaste Normal</option>
+              <option value="Danificado">🔴 Danificado</option>
+            </select>
+            <button onclick="processLoanReturn('${loan.id}')" class="pill-btn pill-accent px-4 py-2 text-xs font-bold">
+              ↩️ Registrar Devolução
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function processLoanReturn(loanId) {
+      const idx = state.loans.findIndex(l => l.id === loanId);
+      if (idx === -1) return;
+      const loan = state.loans[idx];
+
+      const qtyInput = document.getElementById(`ret-qty-${loan.id}`);
+      let returnQty = qtyInput ? parseInt(qtyInput.value, 10) : loan.qty;
+      if (isNaN(returnQty) || returnQty < 1) returnQty = 1;
+      if (returnQty > loan.qty) returnQty = loan.qty;
+
+      const cond = document.getElementById(`cond-${loan.id}`)?.value || 'Bom Estado';
+      const deliveredBy = document.getElementById('devolverDeliveredByInput').value.trim();
+      const obs = document.getElementById('devolverObsInput').value.trim();
+      const person = state.people.find(p => p.id === loan.personId);
+      const session = getCurrentSession();
+
+      // Return stock if not damaged
+      if (cond !== 'Danificado') {
+        const stItem = state.items.find(i => i.id === loan.itemId);
+        if (stItem) stItem.qty += returnQty;
+      }
+
+      const remainingQty = loan.qty - returnQty;
+      if (remainingQty > 0) {
+        loan.qty = remainingQty;
+      } else {
+        state.loans.splice(idx, 1);
+      }
+
+      const protocol = 'DEV-' + String(state.receipts.filter(r => r.type === 'RETURN').length + 1).padStart(4, '0');
+      const partialNote = remainingQty > 0 ? `Devolução parcial (${returnQty} de ${returnQty + remainingQty} ${loan.unit}; restam ${remainingQty} ${loan.unit} em posse)` : '';
+      const combinedObs = [partialNote, obs].filter(Boolean).join(' • ');
+
+      const receipt = {
+        id: 'R-' + Date.now(),
+        protocol,
+        type: 'RETURN',
+        date: new Date().toLocaleString('pt-BR'),
+        operatorName: session ? session.name : 'Operador',
+        operatorUser: session ? session.username : 'admin',
+        personId: loan.personId,
+        personName: loan.personName,
+        personRole: person ? person.role : 'Colaborador',
+        personBadge: person ? person.badge : '',
+        deliveredBy: deliveredBy || loan.personName,
+        items: [{
+          itemId: loan.itemId,
+          name: loan.itemName,
+          category: loan.category,
+          qty: returnQty,
+          unit: loan.unit,
+          condition: cond,
+          remainingQty
+        }],
+        observations: combinedObs
+      };
+
+      state.receipts.unshift(receipt);
+      document.getElementById('devolverObsInput').value = '';
+      document.getElementById('devolverDeliveredByInput').value = '';
+      persistAll();
+      renderAll();
+      playConfirmChime();
+      if (remainingQty > 0) {
+        showToast(`Devolvido ${returnQty} ${loan.unit}. Restam ${remainingQty} ${loan.unit} pendentes.`);
+      }
+      openReceiptModal(receipt);
+    }
+
+    /* =========================================================================
+       7. ESTOQUE (PHOTOS VIA LIVE CAMERA, NATIVE CAMERA & GALLERY)
+       ========================================================================= */
+    function setEstoqueCategory(cat) {
+      state.estoqueCategory = cat;
+      document.querySelectorAll('.ecat-pill').forEach(b => {
+        b.classList.toggle('pill-accent', b.dataset.ecat === cat);
+        b.classList.toggle('pill-ghost', b.dataset.ecat !== cat);
+      });
+      renderEstoqueGrid();
+    }
+
+    function renderEstoqueGrid() {
+      const q = document.getElementById('estoqueSearchInput').value.toLowerCase();
+      const list = state.items.filter(i => {
+        const matchCat = state.estoqueCategory === 'Todos' || i.category === state.estoqueCategory;
+        const matchText = i.name.toLowerCase().includes(q) || (i.code || '').toLowerCase().includes(q);
+        return matchCat && matchText;
+      });
+
+      const grid = document.getElementById('estoqueGrid');
+      grid.innerHTML = list.map(item => {
+        const isLow = item.qty <= state.settings.lowStockLimit;
+        return `
+          <div class="liquid-glass rounded-[1.65rem] p-3.5 flex flex-col justify-between gap-3 ${isLow ? 'low-stock-pulse' : ''}">
+            <div class="flex items-start gap-3">
+              ${item.photo
+                ? `<img src="${item.photo}" onclick="openLightbox('${item.photo}')" class="w-16 h-16 rounded-2xl object-cover cursor-pointer shrink-0 border border-white/20" />`
+                : `<div class="w-16 h-16 rounded-2xl flex items-center justify-center text-2xl shrink-0" style="background: var(--input-bg);">${getCategoryEmoji(item.category)}</div>`
+              }
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="background: rgba(var(--accent-rgb), 0.18); color: var(--accent);">
+                    ${item.category}
+                  </span>
+                  ${isLow ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/25 text-red-300">Baixo</span>` : ''}
+                </div>
+                <h4 class="text-xs font-extrabold mt-1 line-clamp-2">${escapeHtml(item.name)}</h4>
+                <div class="text-[11px]" style="color: var(--text-muted);">Cód: ${escapeHtml(item.code || '—')}</div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t" style="border-color: var(--glass-border);">
+              <div class="flex items-center gap-1.5">
+                <button onclick="quickAdjustStock('${item.id}', -1)" class="pill-btn pill-ghost w-7 h-7 text-xs font-bold">−</button>
+                <span class="font-mono text-xs font-extrabold px-2">${item.qty} ${escapeHtml(item.unit)}</span>
+                <button onclick="quickAdjustStock('${item.id}', 1)" class="pill-btn pill-ghost w-7 h-7 text-xs font-bold">+</button>
+              </div>
+              <div class="flex items-center gap-1">
+                <button onclick="openItemModal('${item.id}')" class="pill-btn pill-ghost px-2.5 py-1 text-[11px]">✏️</button>
+                <button onclick="deleteInventoryItem('${item.id}')" class="pill-btn px-2.5 py-1 text-[11px] bg-red-500/20 text-red-300">🗑️</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function quickAdjustStock(id, delta) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      item.qty = Math.max(0, item.qty + delta);
+      persistAll();
+      renderAll();
+      if (delta < 0 && item.qty <= state.settings.lowStockLimit && state.settings.soundEnabled) {
+        playAlertSound(false);
+      }
+    }
+
+    function openItemModal(editId = null) {
+      stopItemLiveCamera();
+      document.getElementById('itemEditId').value = editId || '';
+      if (editId) {
+        const item = state.items.find(i => i.id === editId);
+        document.getElementById('itemModalTitle').textContent = '✏️ Editar Item do Estoque';
+        document.getElementById('itemNameInput').value = item.name;
+        document.getElementById('itemCategoryInput').value = item.category;
+        document.getElementById('itemCodeInput').value = item.code || '';
+        document.getElementById('itemQtyInput').value = item.qty;
+        document.getElementById('itemUnitInput').value = item.unit || 'un';
+        state.tempItemPhoto = item.photo || '';
+      } else {
+        document.getElementById('itemModalTitle').textContent = '➕ Novo Item no Estoque';
+        document.getElementById('itemNameInput').value = '';
+        document.getElementById('itemCategoryInput').value = 'EPI';
+        document.getElementById('itemCodeInput').value = '';
+        document.getElementById('itemQtyInput').value = 10;
+        document.getElementById('itemUnitInput').value = 'un';
+        state.tempItemPhoto = '';
+      }
+      refreshItemPhotoPreview();
+      document.getElementById('itemModal').classList.remove('hidden');
+    }
+
+    function closeItemModal() {
+      stopItemLiveCamera();
+      document.getElementById('itemModal').classList.add('hidden');
+    }
+
+    async function startItemLiveCamera() {
+      document.getElementById('itemLiveCamBox').classList.remove('hidden');
+      const ok = await CameraManager.start('item', 'environment');
+      if (!ok) {
+        document.getElementById('itemLiveCamBox').classList.add('hidden');
+      }
+    }
+
+    function stopItemLiveCamera() {
+      if (CameraManager.activeTarget === 'item') {
+        CameraManager.stopAll();
+      }
+      document.getElementById('itemLiveCamBox').classList.add('hidden');
+    }
+
+    function captureItemLivePhoto() {
+      const video = document.getElementById('itemVideo');
+      if (!video || !video.videoWidth) return;
+      state.tempItemPhoto = compressVideoFrameToDataURL(video, 420, 0.78);
+      stopItemLiveCamera();
+      refreshItemPhotoPreview();
+      showToast('📸 Foto capturada!');
+    }
+
+    function handleItemFileUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      compressImageFileToDataURL(file, 420, 0.78, (dataUrl) => {
+        state.tempItemPhoto = dataUrl;
+        refreshItemPhotoPreview();
+        showToast('🖼️ Imagem carregada!');
+      });
+    }
+
+    function clearItemPhoto() {
+      state.tempItemPhoto = '';
+      refreshItemPhotoPreview();
+    }
+
+    function refreshItemPhotoPreview() {
+      const img = document.getElementById('itemPhotoPreview');
+      const empty = document.getElementById('itemPhotoEmpty');
+      const btnRem = document.getElementById('btnRemoveItemPhoto');
+      if (state.tempItemPhoto) {
+        img.src = state.tempItemPhoto;
+        img.classList.remove('hidden');
+        empty.classList.add('hidden');
+        btnRem.classList.remove('hidden');
+      } else {
+        img.classList.add('hidden');
+        empty.classList.remove('hidden');
+        btnRem.classList.add('hidden');
+      }
+    }
+
+    function saveInventoryItem() {
+      const name = document.getElementById('itemNameInput').value.trim();
+      if (!name) {
+        showToast('⚠️ Informe o nome do item.');
+        return;
+      }
+      const editId = document.getElementById('itemEditId').value;
+      const payload = {
+        name,
+        category: document.getElementById('itemCategoryInput').value,
+        code: document.getElementById('itemCodeInput').value.trim(),
+        qty: Math.max(0, parseInt(document.getElementById('itemQtyInput').value || '0', 10)),
+        unit: document.getElementById('itemUnitInput').value.trim() || 'un',
+        photo: state.tempItemPhoto
+      };
+
+      if (editId) {
+        const idx = state.items.findIndex(i => i.id === editId);
+        if (idx !== -1) state.items[idx] = { ...state.items[idx], ...payload };
+      } else {
+        state.items.unshift({ id: 'itm-' + Date.now(), ...payload });
+      }
+
+      persistAll();
+      closeItemModal();
+      renderAll();
+      showToast('✅ Item salvo no estoque!');
+    }
+
+    function deleteInventoryItem(id) {
+      if (!confirm('Excluir este item do estoque?')) return;
+      state.items = state.items.filter(i => i.id !== id);
+      persistAll();
+      renderAll();
+    }
+
+    /* =========================================================================
+       8. PESSOAS (COLLABORATORS & BIOMETRIC ENROLLMENT)
+       ========================================================================= */
+    function renderPessoasGrid() {
+      const grid = document.getElementById('pessoasGrid');
+      grid.innerHTML = state.people.map(p => {
+        const hasBio = Array.isArray(p.descriptor) && p.descriptor.length === 128;
+        const heldCount = state.loans.filter(l => l.personId === p.id).reduce((s, l) => s + l.qty, 0);
+        return `
+          <div class="liquid-glass rounded-[1.65rem] p-4 flex flex-col justify-between gap-3">
+            <div class="flex items-center gap-3">
+              ${p.photo
+                ? `<img src="${p.photo}" onclick="openLightbox('${p.photo}')" class="w-14 h-14 rounded-full object-cover cursor-pointer border-2 border-white/25 shrink-0" />`
+                : `<div class="w-14 h-14 rounded-full flex items-center justify-center text-xl font-bold shrink-0" style="background: rgba(var(--accent-rgb), 0.2); color: var(--accent);">👷</div>`
+              }
+              <div class="min-w-0 flex-1">
+                <h4 class="text-xs font-extrabold truncate">${escapeHtml(p.name)}</h4>
+                <div class="text-[11px] truncate" style="color: var(--text-muted);">${escapeHtml(p.role)} • ${escapeHtml(p.badge)}</div>
+                <div class="flex flex-wrap gap-1 mt-1">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${hasBio ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+                    ${hasBio ? '🧬 Biometria 128D' : '⚠️ Sem Biometria'}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10">
+                    ${heldCount} em posse
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-1.5 pt-2 border-t" style="border-color: var(--glass-border);">
+              <button onclick="openPersonModal('${p.id}')" class="pill-btn pill-ghost px-3 py-1.5 text-xs">📷 Face / Editar</button>
+              <button onclick="deleteCollaborator('${p.id}')" class="pill-btn px-2.5 py-1.5 text-xs bg-red-500/20 text-red-300">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function openPersonModal(editId = null) {
+      document.getElementById('personEditId').value = editId || '';
+      const preview = document.getElementById('personCapturedPreview');
+      preview.classList.add('hidden');
+      state.tempPersonDescriptor = null;
+
+      if (editId) {
+        const p = state.people.find(x => x.id === editId);
+        document.getElementById('personModalTitle').textContent = '✏️ Editar / Recadastrar Face';
+        document.getElementById('personNameInput').value = p.name;
+        document.getElementById('personRoleInput').value = p.role;
+        document.getElementById('personBadgeInput').value = p.badge;
+        state.tempPersonPhoto = p.photo || '';
+        state.tempPersonDescriptor = p.descriptor || null;
+      } else {
+        document.getElementById('personModalTitle').textContent = '👷 Novo Colaborador';
+        document.getElementById('personNameInput').value = '';
+        document.getElementById('personRoleInput').value = '';
+        document.getElementById('personBadgeInput').value = 'MAT-' + String(state.people.length + 101);
+        state.tempPersonPhoto = '';
+      }
+
+      document.getElementById('personModal').classList.remove('hidden');
+      await CameraManager.start('person', 'user');
+    }
+
+    function closePersonModal() {
+      CameraManager.stopAll();
+      document.getElementById('personModal').classList.add('hidden');
+    }
+
+    async function capturePersonFaceNow(precomputedDescriptor = null) {
+      const video = document.getElementById('personVideo');
+      if (!video || !video.videoWidth) {
+        showToast('⚠️ Aguarde a imagem da câmera iniciar.');
+        return;
+      }
+      state.tempPersonPhoto = compressVideoFrameToDataURL(video, 360, 0.82);
+      const preview = document.getElementById('personCapturedPreview');
+      preview.src = state.tempPersonPhoto;
+      preview.classList.remove('hidden');
+
+      if (precomputedDescriptor) {
+        state.tempPersonDescriptor = Array.from(precomputedDescriptor);
+      } else if (state.faceModelsLoaded && typeof faceapi !== 'undefined') {
+        try {
+          const det = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();
+          if (det) state.tempPersonDescriptor = Array.from(det.descriptor);
+        } catch (_) {}
+      }
+
+      playConfirmChime();
+      document.getElementById('personFaceHudStatus').textContent = state.tempPersonDescriptor ? '✅ Biometria 128D Capturada!' : '📸 Foto Capturada!';
+      showToast(state.tempPersonDescriptor ? '🧬 Biometria facial 128D extraída!' : '📸 Foto facial capturada!');
+    }
+
+    function handlePersonFileUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      compressImageFileToDataURL(file, 360, 0.82, async (dataUrl) => {
+        state.tempPersonPhoto = dataUrl;
+        const preview = document.getElementById('personCapturedPreview');
+        preview.src = dataUrl;
+        preview.classList.remove('hidden');
+
+        if (state.faceModelsLoaded && typeof faceapi !== 'undefined') {
+          const img = new Image();
+          img.onload = async () => {
+            try {
+              const det = await faceapi.detectSingleFace(img, new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();
+              if (det) {
+                state.tempPersonDescriptor = Array.from(det.descriptor);
+                showToast('🧬 Biometria 128D extraída da foto!');
+              }
+            } catch (_) {}
+          };
+          img.src = dataUrl;
+        }
+      });
+    }
+
+    function saveCollaborator() {
+      const name = document.getElementById('personNameInput').value.trim();
+      if (!name) {
+        showToast('⚠️ Informe o nome do colaborador.');
+        return;
+      }
+      const editId = document.getElementById('personEditId').value;
+      const payload = {
+        name,
+        role: document.getElementById('personRoleInput').value.trim() || 'Colaborador',
+        badge: document.getElementById('personBadgeInput').value.trim() || 'S/M',
+        photo: state.tempPersonPhoto,
+        descriptor: state.tempPersonDescriptor
+      };
+
+      if (editId) {
+        const idx = state.people.findIndex(p => p.id === editId);
+        if (idx !== -1) state.people[idx] = { ...state.people[idx], ...payload };
+      } else {
+        state.people.unshift({ id: 'p-' + Date.now(), ...payload });
+      }
+
+      persistAll();
+      closePersonModal();
+      renderAll();
+      showToast('✅ Colaborador salvo!');
+    }
+
+    function deleteCollaborator(id) {
+      if (!confirm('Remover este colaborador?')) return;
+      state.people = state.people.filter(p => p.id !== id);
+      persistAll();
+      renderAll();
+    }
+
+    /* =========================================================================
+       9. GESTÃO & EXACT RECEIPT MODAL (PNG 2X + PRINT)
+       ========================================================================= */
+    function updateKPIs() {
+      document.getElementById('kpiReleases').textContent = state.receipts.filter(r => r.type === 'RELEASE').length;
+      document.getElementById('kpiReturns').textContent = state.receipts.filter(r => r.type === 'RETURN').length;
+      document.getElementById('kpiOpenLoans').textContent = state.loans.reduce((s, l) => s + l.qty, 0);
+      document.getElementById('kpiLowStock').textContent = state.items.filter(i => i.qty <= state.settings.lowStockLimit).length;
+    }
+
+    function setGestaoFilter(f) {
+      state.gestaoFilter = f;
+      document.querySelectorAll('.gfilt-pill').forEach(b => {
+        b.classList.toggle('pill-accent', b.dataset.gfilt === f);
+        b.classList.toggle('pill-ghost', b.dataset.gfilt !== f);
+      });
+      renderReceiptsHistory();
+    }
+
+    function renderReceiptsHistory() {
+      const q = document.getElementById('gestaoSearchInput').value.toLowerCase();
+      const list = state.receipts.filter(r => {
+        const matchType = state.gestaoFilter === 'ALL' || r.type === state.gestaoFilter;
+        const text = `${r.protocol} ${r.personName} ${r.operatorName} ${r.observations || ''} ${r.items.map(i => i.name).join(' ')}`.toLowerCase();
+        return matchType && text.includes(q);
+      });
+
+      const container = document.getElementById('receiptsHistoryList');
+      if (!list.length) {
+        container.innerHTML = `<div class="liquid-glass rounded-3xl p-8 text-center text-xs" style="color: var(--text-muted);">Nenhum comprovante encontrado.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(r => {
+        const isRel = r.type === 'RELEASE';
+        return `
+          <div class="liquid-glass rounded-3xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-extrabold ${isRel ? 'bg-cyan-500/25 text-cyan-300' : 'bg-emerald-500/25 text-emerald-300'}">
+                  ${escapeHtml(r.protocol)}
+                </span>
+                <span class="text-xs font-extrabold">${escapeHtml(r.personName)}</span>
+                <span class="text-[10px]" style="color: var(--text-muted);">• Operador: ${escapeHtml(r.operatorName || 'Admin')}</span>
+              </div>
+              <div class="text-xs" style="color: var(--text-muted);">
+                ${r.items.map(i => `${i.qty}x ${escapeHtml(i.name)}`).join(', ')}
+              </div>
+              ${r.observations ? `<div class="text-[11px] text-amber-300/90">📝 ${escapeHtml(r.observations)}</div>` : ''}
+              <div class="text-[10px]" style="color: var(--text-muted);">${escapeHtml(r.date)}</div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openReceiptModalById('${r.id}')" class="pill-btn pill-accent px-3.5 py-2 text-xs">
+                🧾 Ver / Salvar Recibo
+              </button>
+              <button onclick="deleteReceipt('${r.id}')" class="pill-btn px-2.5 py-2 text-xs bg-red-500/20 text-red-300">
+                🗑️
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openReceiptModalById(id) {
+      const r = state.receipts.find(x => x.id === id);
+      if (r) openReceiptModal(r);
+    }
+
+    function openReceiptModal(receipt) {
+      state.currentReceipt = receipt;
+      const isRel = receipt.type === 'RELEASE';
+      const banner = document.getElementById('receiptHeaderBanner');
+      banner.style.background = isRel
+        ? `linear-gradient(135deg, ${state.settings.accent}, ${state.settings.accent2})`
+        : 'linear-gradient(135deg, #10b981, #059669)';
+
+      document.getElementById('recTitle').textContent = isRel ? 'COMPROVANTE DE LIBERAÇÃO' : 'COMPROVANTE DE DEVOLUÇÃO';
+      document.getElementById('recProtocolPill').textContent = receipt.protocol;
+      document.getElementById('recDate').textContent = receipt.date;
+      document.getElementById('recOperator').textContent = receipt.operatorName || 'Operador';
+      document.getElementById('recCollab').textContent = receipt.personName;
+      document.getElementById('recCollabSub').textContent = `${receipt.personRole || ''} • ${receipt.personBadge || ''}`;
+
+      const delRow = document.getElementById('recDeliveredByRow');
+      if (!isRel && receipt.deliveredBy) {
+        delRow.classList.remove('hidden');
+        document.getElementById('recDeliveredBy').textContent = receipt.deliveredBy;
+      } else {
+        delRow.classList.add('hidden');
+      }
+
+      document.getElementById('recItemsList').innerHTML = receipt.items.map(i => `
+        <div class="p-2.5 flex items-center justify-between bg-white">
+          <div>
+            <div class="font-bold text-slate-900">${escapeHtml(i.name)}</div>
+            <div class="text-[10px] text-slate-500">${i.category} • ${escapeHtml(i.condition || 'Bom Estado')}${i.remainingQty > 0 ? ` • <strong class="text-amber-600">Restam ${i.remainingQty} ${escapeHtml(i.unit)} em posse</strong>` : ''}</div>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-extrabold bg-slate-100 text-slate-800">
+            ${i.qty} ${escapeHtml(i.unit)}
+          </span>
+        </div>
+      `).join('');
+
+      const obsBox = document.getElementById('recObsBox');
+      if (receipt.observations) {
+        obsBox.classList.remove('hidden');
+        document.getElementById('recObsText').textContent = receipt.observations;
+      } else {
+        obsBox.classList.add('hidden');
+      }
+
+      document.getElementById('receiptModal').classList.remove('hidden');
+    }
+
+    function closeReceiptModal() {
+      document.getElementById('receiptModal').classList.add('hidden');
+    }
+
+    function downloadReceiptPNG() {
+      const r = state.currentReceipt;
+      if (!r) return;
+
+      const scale = 2;
+      const W = 420;
+      const obsLines = r.observations ? wrapCanvasLines(r.observations, 46) : [];
+      const H = 430 + (r.items.length * 46) + (obsLines.length ? (38 + obsLines.length * 16) : 0) + (!r.type.includes('REL') && r.deliveredBy ? 34 : 0);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = W * scale;
+      canvas.height = H * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(scale, scale);
+
+      // Card Background
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, 0, 0, W, H, 24);
+      ctx.fill();
+
+      // Header Gradient
+      const grad = ctx.createLinearGradient(0, 0, W, 92);
+      if (r.type === 'RELEASE') {
+        grad.addColorStop(0, state.settings.accent);
+        grad.addColorStop(1, state.settings.accent2);
+      } else {
+        grad.addColorStop(0, '#10b981');
+        grad.addColorStop(1, '#059669');
+      }
+      ctx.fillStyle = grad;
+      roundRectTop(ctx, 0, 0, W, 92, 24);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = 'bold 10px Inter, sans-serif';
+      ctx.fillText('BIOSTOCK PRO AI • COMPROVANTE DIGITAL', 22, 32);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 17px Inter, sans-serif';
+      ctx.fillText(r.type === 'RELEASE' ? 'COMPROVANTE DE LIBERAÇÃO' : 'COMPROVANTE DE DEVOLUÇÃO', 22, 58);
+
+      // Protocol Pill
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      roundRect(ctx, W - 112, 32, 90, 28, 14);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText(r.protocol, W - 98, 50);
+
+      // Metadata Box
+      let y = 112;
+      const metaH = (!r.type.includes('REL') && r.deliveredBy) ? 126 : 94;
+      ctx.fillStyle = '#f8fafc';
+      roundRect(ctx, 20, y, W - 40, metaH, 16);
+      ctx.fill();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px Inter, sans-serif';
+      ctx.fillText('DATA / HORA', 32, y + 18);
+      ctx.fillText('OPERADOR', 220, y + 18);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.fillText(r.date, 32, y + 34);
+      ctx.fillText(r.operatorName || 'Operador', 220, y + 34);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px Inter, sans-serif';
+      ctx.fillText('COLABORADOR', 32, y + 58);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 13px Inter, sans-serif';
+      ctx.fillText(r.personName, 32, y + 75);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 10px Inter, sans-serif';
+      ctx.fillText(`${r.personRole || ''} • ${r.personBadge || ''}`, 32, y + 89);
+
+      if (!r.type.includes('REL') && r.deliveredBy) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 9px Inter, sans-serif';
+        ctx.fillText('ENTREGUE POR', 32, y + 106);
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.fillText(r.deliveredBy, 32, y + 120);
+      }
+
+      y += metaH + 18;
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 10px Inter, sans-serif';
+      ctx.fillText('ITENS REGISTRADOS', 22, y);
+      y += 10;
+
+      for (const item of r.items) {
+        ctx.fillStyle = '#ffffff';
+        roundRect(ctx, 20, y, W - 40, 40, 12);
+        ctx.fill();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.fillText(item.name.slice(0, 38), 32, y + 17);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 10px Inter, sans-serif';
+        ctx.fillText(`${item.category} • ${item.condition || 'Bom Estado'}`, 32, y + 32);
+
+        ctx.fillStyle = '#f1f5f9';
+        roundRect(ctx, W - 88, y + 9, 56, 22, 11);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 11px monospace';
+        ctx.fillText(`${item.qty} ${item.unit}`, W - 78, y + 24);
+
+        y += 46;
+      }
+
+      if (obsLines.length) {
+        y += 6;
+        const boxH = 28 + obsLines.length * 16;
+        ctx.fillStyle = '#fffbeb';
+        roundRect(ctx, 20, y, W - 40, boxH, 14);
+        ctx.fill();
+        ctx.strokeStyle = '#fde68a';
+        ctx.stroke();
+
+        ctx.fillStyle = '#b45309';
+        ctx.font = 'bold 9px Inter, sans-serif';
+        ctx.fillText('OBSERVAÇÕES', 32, y + 16);
+
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '500 11px Inter, sans-serif';
+        obsLines.forEach((line, idx) => {
+          ctx.fillText(line, 32, y + 32 + idx * 16);
+        });
+        y += boxH + 12;
+      }
+
+      // Signature line
+      y += 38;
+      ctx.strokeStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(70, y);
+      ctx.lineTo(W - 70, y);
+      ctx.stroke();
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 10px Inter, sans-serif';
+      ctx.fillText('Assinatura / Confirmação Digital • BioStock Pro AI', 95, y + 15);
+
+      const link = document.createElement('a');
+      link.download = `Comprovante_${r.protocol}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast(`🖼️ Comprovante ${r.protocol}.png salvo!`);
+    }
+
+    function deleteReceipt(id) {
+      if (!confirm('Excluir este comprovante do histórico?')) return;
+      state.receipts = state.receipts.filter(r => r.id !== id);
+      persistAll();
+      renderAll();
+    }
+
+    function clearAllHistory() {
+      if (!confirm('Apagar todo o histórico de recibos?')) return;
+      state.receipts = [];
+      persistAll();
+      renderAll();
+    }
+
+    /* =========================================================================
+       10. SETTINGS, SESSIONS MODAL, THEME COLORS & DIAGNOSTICS
+       ========================================================================= */
+    function openSessionsModal() {
+      syncSessionsFromStorage();
+      renderActiveSessionsList();
+      document.getElementById('sessionsModal').classList.remove('hidden');
+    }
+    function closeSessionsModal() {
+      document.getElementById('sessionsModal').classList.add('hidden');
+    }
+
+    function renderActiveSessionsList() {
+      const box = document.getElementById('activeSessionsList');
+      if (!box) return;
+      box.innerHTML = state.sessions.map(s => {
+        const isMe = s.sessionId === state.currentSessionId;
+        return `
+          <div class="liquid-glass rounded-full px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="font-bold truncate">${escapeHtml(s.name)} ${isMe ? '(Você)' : ''}</div>
+              <div class="text-[10px]" style="color: var(--text-muted);">@${escapeHtml(s.username)} • Conectado às ${s.loginAt}</div>
+            </div>
+            <button onclick="terminateRemoteSession('${s.sessionId}')" class="pill-btn px-2.5 py-1 text-[10px] bg-red-500/20 text-red-300">
+              Encerrar
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openColorDrawer() {
+      renderColorPresets();
+      document.getElementById('customBgColorPicker').value = state.settings.bgBase;
+      document.getElementById('customAccentColorPicker').value = state.settings.accent;
+      document.getElementById('colorModal').classList.remove('hidden');
+    }
+    function closeColorDrawer() {
+      document.getElementById('colorModal').classList.add('hidden');
+    }
+
+    function renderColorPresets() {
+      document.getElementById('bgPresetsGrid').innerHTML = BG_PRESETS.map(p => `
+        <button type="button" onclick="selectBgPreset('${p.base}', '${p.sec}')"
+          class="pill-btn pill-ghost px-2.5 py-2 text-[11px] justify-start">
+          <span class="w-4 h-4 rounded-full border border-white/30 shrink-0" style="background: ${p.base};"></span>
+          <span class="truncate">${p.name}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('accentPresetsGrid').innerHTML = ACCENT_PRESETS.map(a => `
+        <button type="button" onclick="selectAccentPreset('${a.c1}', '${a.c2}')"
+          class="pill-btn pill-ghost p-2 flex-col text-[10px]">
+          <span class="w-6 h-6 rounded-full" style="background: linear-gradient(135deg, ${a.c1}, ${a.c2});"></span>
+          <span>${a.name}</span>
+        </button>
+      `).join('');
+    }
+
+    function selectBgPreset(base, sec) {
+      state.settings.bgBase = base;
+      state.settings.bgSec = sec;
+      applyThemeColors();
+      persistAll();
+    }
+
+    function applyCustomBgColor(hex) {
+      state.settings.bgBase = hex;
+      state.settings.bgSec = hex;
+      applyThemeColors();
+      persistAll();
+    }
+
+    function selectAccentPreset(c1, c2) {
+      state.settings.accent = c1;
+      state.settings.accent2 = c2;
+      applyThemeColors();
+      persistAll();
+    }
+
+    function applyCustomAccentColor(hex) {
+      state.settings.accent = hex;
+      state.settings.accent2 = hex;
+      applyThemeColors();
+      persistAll();
+    }
+
+    function applyThemeColors() {
+      const root = document.documentElement;
+      root.style.setProperty('--bg-base', state.settings.bgBase);
+      root.style.setProperty('--bg-secondary', state.settings.bgSec);
+      root.style.setProperty('--accent', state.settings.accent);
+      root.style.setProperty('--accent-2', state.settings.accent2);
+
+      const rgb = hexToRgb(state.settings.accent);
+      if (rgb) root.style.setProperty('--accent-rgb', `${rgb.r}, ${rgb.g}, ${rgb.b}`);
+
+      // Automatic Luminance Contrast Detection
+      const bgRgb = hexToRgb(state.settings.bgBase) || { r: 7, g: 13, b: 25 };
+      const luminance = (0.299 * bgRgb.r + 0.587 * bgRgb.g + 0.114 * bgRgb.b) / 255;
+      document.body.classList.toggle('light-mode', luminance > 0.62);
+    }
+
+    function openSettingsModal() {
+      document.getElementById('cfgDefaultLens').value = state.settings.defaultLens;
+      document.getElementById('cfgAutoStartCam').checked = state.settings.autoStartCam;
+      document.getElementById('cfgAutoIdentify').checked = state.settings.autoIdentify;
+      document.getElementById('cfgThreshold').value = state.settings.threshold;
+      document.getElementById('cfgThresholdVal').textContent = Number(state.settings.threshold).toFixed(2);
+      document.getElementById('cfgLowStockLimit').value = state.settings.lowStockLimit;
+      document.getElementById('cfgSoundEnabled').checked = state.settings.soundEnabled;
+      document.getElementById('cfgSoundStyle').value = state.settings.soundStyle;
+      renderOperatorsAccountList();
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function saveSettingsFromUI() {
+      state.settings.defaultLens = document.getElementById('cfgDefaultLens').value;
+      state.settings.autoStartCam = document.getElementById('cfgAutoStartCam').checked;
+      state.settings.autoIdentify = document.getElementById('cfgAutoIdentify').checked;
+      state.settings.threshold = parseFloat(document.getElementById('cfgThreshold').value);
+      state.settings.lowStockLimit = Math.max(1, parseInt(document.getElementById('cfgLowStockLimit').value || '5', 10));
+      state.settings.soundEnabled = document.getElementById('cfgSoundEnabled').checked;
+      state.settings.soundStyle = document.getElementById('cfgSoundStyle').value;
+      persistAll();
+      renderAll();
+    }
+
+    function setQuickLowStock(val) {
+      document.getElementById('cfgLowStockLimit').value = val;
+      saveSettingsFromUI();
+      showToast(`Estoque baixo definido para ${val} un.`);
+    }
+
+    function renderOperatorsAccountList() {
+      document.getElementById('operatorsAccountList').innerHTML = state.users.map(u => `
+        <div class="liquid-glass rounded-full px-3.5 py-1.5 flex items-center justify-between text-xs">
+          <span><strong>${escapeHtml(u.name)}</strong> (@${escapeHtml(u.username)})</span>
+          ${u.username !== 'admin'
+            ? `<button type="button" onclick="deleteOperatorAccount('${u.id}')" class="text-red-400 font-bold text-[11px]">Remover</button>`
+            : `<span class="text-[10px] opacity-60">Principal</span>`
+          }
+        </div>
+      `).join('');
+    }
+
+    function addOperatorAccount() {
+      const name = document.getElementById('newOpName').value.trim();
+      const username = document.getElementById('newOpUser').value.trim();
+      const password = document.getElementById('newOpPass').value.trim();
+      if (!name || !username || !password) {
+        showToast('⚠️ Preencha nome, login e senha.');
+        return;
+      }
+      if (state.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+        showToast('⚠️ Este login já existe.');
+        return;
+      }
+      state.users.push({ id: 'u-' + Date.now(), name, username, password, role: 'Operador' });
+      document.getElementById('newOpName').value = '';
+      document.getElementById('newOpUser').value = '';
+      document.getElementById('newOpPass').value = '';
+      persistAll();
+      renderOperatorsAccountList();
+      showToast('✅ Novo operador cadastrado!');
+    }
+
+    function deleteOperatorAccount(id) {
+      state.users = state.users.filter(u => u.id !== id);
+      persistAll();
+      renderOperatorsAccountList();
+    }
+
+    async function runCameraDiagnostic() {
+      const box = document.getElementById('cameraDiagResult');
+      box.classList.remove('hidden');
+      box.textContent = 'Verificando permissões e sensores de vídeo...';
+
+      const lines = [];
+      lines.push(`Contexto Seguro (HTTPS/Local): ${window.isSecureContext ? 'SIM ✅' : 'NÃO ❌ (Bloqueia câmera)'}`);
+      lines.push(`API mediaDevices: ${navigator.mediaDevices ? 'Disponível ✅' : 'Indisponível ❌'}`);
+
+      if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+        try {
+          const tempStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          tempStream.getTracks().forEach(t => t.stop());
+          const devs = await navigator.mediaDevices.enumerateDevices();
+          const cams = devs.filter(d => d.kind === 'videoinput');
+          lines.push(`Câmeras Detectadas (${cams.length}):`);
+          cams.forEach((c, idx) => lines.push(`  ${idx + 1}. ${c.label || 'Câmera ' + (idx + 1)}`));
+        } catch (err) {
+          lines.push(`Falha ao acessar hardware: ${CameraManager.formatCameraError(err)}`);
+        }
+      }
+      box.textContent = lines.join('\n');
+    }
+
+    /* =========================================================================
+       11. AUDIO SYNTHESIS, CSV/JSON EXPORT & HELPERS
+       ========================================================================= */
+    function playConfirmChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(990, ctx.currentTime + 0.14);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.19);
+      } catch (_) {}
+    }
+
+    function playAlertSound(isTest) {
+      if (!isTest && !state.settings.soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const style = state.settings.soundStyle;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        if (style === 'alarm') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.setValueAtTime(780, now + 0.15);
+          osc.frequency.setValueAtTime(520, now + 0.30);
+        } else if (style === 'bell') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(1046, now);
+        } else if (style === 'sonar') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.exponentialRampToValueAtTime(440, now + 0.35);
+        } else {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(740, now);
+          osc.frequency.setValueAtTime(880, now + 0.14);
+        }
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.44);
+      } catch (_) {}
+    }
+
+    function exportReceiptsCSV() {
+      const rows = [['Protocolo', 'Tipo', 'Data', 'Operador', 'Colaborador', 'Itens', 'Observacoes']];
+      for (const r of state.receipts) {
+        rows.push([
+          r.protocol,
+          r.type === 'RELEASE' ? 'Liberacao' : 'Devolucao',
+          r.date,
+          r.operatorName || '',
+          r.personName,
+          r.items.map(i => `${i.qty}x ${i.name}`).join(' | '),
+          (r.observations || '').replace(/\n/g, ' ')
+        ]);
+      }
+      const csv = rows.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `BioStock_Relatorio_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+
+    function exportFullBackupJSON() {
+      const backup = {
+        version: '5.4',
+        exportedAt: new Date().toISOString(),
+        users: state.users,
+        items: state.items,
+        people: state.people,
+        loans: state.loans,
+        receipts: state.receipts,
+        settings: state.settings
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `BioStock_Backup_v5.4.json`;
+      a.click();
+    }
+
+    function importFullBackupJSON(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (data.items) state.items = data.items;
+          if (data.people) state.people = data.people;
+          if (data.loans) state.loans = data.loans;
+          if (data.receipts) state.receipts = data.receipts;
+          if (data.users) state.users = data.users;
+          if (data.settings) state.settings = { ...state.settings, ...data.settings };
+          persistAll();
+          applyThemeColors();
+          renderAll();
+          showToast('✅ Backup restaurado com sucesso!');
+        } catch (_) {
+          showToast('❌ Arquivo JSON inválido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function compressVideoFrameToDataURL(videoEl, maxSide, quality) {
+      const ratio = Math.min(1, maxSide / Math.max(videoEl.videoWidth, videoEl.videoHeight));
+      const w = Math.round(videoEl.videoWidth * ratio);
+      const h = Math.round(videoEl.videoHeight * ratio);
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      if (videoEl.classList.contains('mirror-video')) {
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(videoEl, 0, 0, w, h);
+      return c.toDataURL('image/jpeg', quality);
+    }
+
+    function compressImageFileToDataURL(file, maxSide, quality, cb) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const ratio = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const w = Math.round(img.width * ratio);
+          const h = Math.round(img.height * ratio);
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          cb(c.toDataURL('image/jpeg', quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function openLightbox(src) {
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightboxModal').classList.remove('hidden');
+    }
+
+    function getCategoryEmoji(cat) {
+      if (cat === 'EPI') return '🦺';
+      if (cat === 'Ferramenta') return '🛠️';
+      return '📦';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function hexToRgb(hex) {
+      const res = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      return res ? { r: parseInt(res[1], 16), g: parseInt(res[2], 16), b: parseInt(res[3], 16) } : null;
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function roundRectTop(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.lineTo(x + w, y + h);
+      ctx.lineTo(x, y + h);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function wrapCanvasLines(text, maxChars) {
+      const words = text.split(/\s+/);
+      const lines = [];
+      let cur = '';
+      for (const word of words) {
+        if ((cur + ' ' + word).trim().length > maxChars) {
+          if (cur) lines.push(cur);
+          cur = word;
+        } else {
+          cur = (cur + ' ' + word).trim();
+        }
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      document.getElementById('toastMsg').textContent = msg;
+      box.classList.remove('opacity-0', '-translate-y-2');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('opacity-0', '-translate-y-2');
+      }, 2800);
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      loadInitialData();
+      applyThemeColors();
+      initFaceModels();
+      if (state.currentSessionId) {
+        enterApp();
+      }
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
