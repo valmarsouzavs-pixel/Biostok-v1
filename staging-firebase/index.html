@@ -3557,15 +3557,22 @@ async function bioUseFreshData(backupLegacy) {
   // A fresh dataset must not inherit this browser's state/settings/demo rows. Preserve
   // any same-account cache under a separate recovery key before replacing it.
   bioArchiveAccountCache(BIOSTOCK_SYNC.user && BIOSTOCK_SYNC.user.uid);
-  bioClearAppStorage();
-  localStorage.setItem(STORAGE_KEYS.USERS,'[]');
-  localStorage.setItem(STORAGE_KEYS.ITEMS,'[]');
-  localStorage.setItem(STORAGE_KEYS.PEOPLE,'[]');
-  localStorage.setItem(STORAGE_KEYS.LOANS,'[]');
-  localStorage.setItem(STORAGE_KEYS.RECEIPTS,'[]');
-  localStorage.setItem(STORAGE_KEYS.SETTINGS,JSON.stringify(BIOSTOCK_DEFAULT_SETTINGS));
-  localStorage.setItem(STORAGE_KEYS.SESSIONS,'[]');
-  loadInitialData();
+  const activeKeys=Object.keys(STORAGE_KEYS).map(k=>STORAGE_KEYS[k]);
+  const previous={}; activeKeys.forEach(k=>{previous[k]=localStorage.getItem(k);});
+  try {
+    bioClearAppStorage();
+    localStorage.setItem(STORAGE_KEYS.USERS,'[]');
+    localStorage.setItem(STORAGE_KEYS.ITEMS,'[]');
+    localStorage.setItem(STORAGE_KEYS.PEOPLE,'[]');
+    localStorage.setItem(STORAGE_KEYS.LOANS,'[]');
+    localStorage.setItem(STORAGE_KEYS.RECEIPTS,'[]');
+    localStorage.setItem(STORAGE_KEYS.SETTINGS,JSON.stringify(BIOSTOCK_DEFAULT_SETTINGS));
+    localStorage.setItem(STORAGE_KEYS.SESSIONS,'[]');
+    loadInitialData();
+  } catch(e) {
+    activeKeys.forEach(k=>{try{if(previous[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,previous[k]);}catch(rollbackError){}});
+    throw new Error('Não foi possível preparar os dados novos; os dados locais anteriores foram restaurados quando possível. '+bioSafeError(e));
+  }
   state.activeTab='balcao'; state.balcaoCategory='Todos'; state.estoqueCategory='Todos';
   state.gestaoFilter='ALL'; state.selectedCollaboratorId=null; state.cart=[]; state.currentReceipt=null;
   state.sessions=[]; state.currentSessionId=null;
