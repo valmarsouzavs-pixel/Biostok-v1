@@ -366,6 +366,7 @@
               <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
               <span id="currentOperatorLabel" class="truncate font-medium">Operador</span>
             </div>
+            <div id="bioSyncBadge" class="text-[10px] truncate max-w-[220px]" role="status" aria-live="polite" style="color:var(--text-muted)">Sincronização aguardando…</div>
           </div>
         </div>
 
@@ -3746,6 +3747,7 @@ const BIOSTOCK_SYNC = {
   busy: false,
   syncTimer: null,
   syncing: false,
+  syncDeferred: false,
   pending: false,
   gate: null,
   status: null,
@@ -3763,6 +3765,8 @@ function bioSetStatus(message, bad) {
     BIOSTOCK_SYNC.status.textContent = message;
     BIOSTOCK_SYNC.status.style.color = bad ? '#fca5a5' : '#a7f3d0';
   }
+  const badge=document.getElementById('bioSyncBadge');
+  if(badge) { badge.textContent=message; badge.style.color=bad?'#f87171':'var(--text-muted)'; }
 }
 function bioSafeError(error) {
   const code = error && error.code || '';
@@ -4193,7 +4197,8 @@ function bioScheduleSync() {
   bioSetStatus(navigator.onLine?'Alterações pendentes…':'Offline · alterações salvas localmente',false);
 }
 async function bioFlushSync() {
-  if(BIOSTOCK_SYNC.syncing || !BIOSTOCK_SYNC.user || !BIOSTOCK_SYNC.cache || !BIOSTOCK_SYNC.cache.dirty) return;
+  if(BIOSTOCK_SYNC.syncing) { BIOSTOCK_SYNC.syncDeferred=true; return; }
+  if(!BIOSTOCK_SYNC.user || !BIOSTOCK_SYNC.cache || !BIOSTOCK_SYNC.cache.dirty) return;
   if(!navigator.onLine) { bioSetStatus('Offline · alterações salvas localmente',false); return; }
   BIOSTOCK_SYNC.syncing=true;
   const flushUid=BIOSTOCK_SYNC.user.uid;
@@ -4209,7 +4214,16 @@ async function bioFlushSync() {
       ],'');
       else bioSetStatus('A nuvem mudou; tente sincronizar novamente.',true);
     } else bioSetStatus('Não sincronizado · '+bioSafeError(e),true);
-  } finally { BIOSTOCK_SYNC.syncing=false; }
+  } finally {
+    BIOSTOCK_SYNC.syncing=false;
+    if(BIOSTOCK_SYNC.syncDeferred) {
+      BIOSTOCK_SYNC.syncDeferred=false;
+      if(BIOSTOCK_SYNC.user && BIOSTOCK_SYNC.cache && BIOSTOCK_SYNC.cache.dirty && navigator.onLine) {
+        clearTimeout(BIOSTOCK_SYNC.syncTimer);
+        BIOSTOCK_SYNC.syncTimer=setTimeout(()=>bioFlushSync(),250);
+      }
+    }
+  }
 }
 window.addEventListener('online',()=>{if(BIOSTOCK_SYNC.cache&&BIOSTOCK_SYNC.cache.dirty)bioScheduleSync();});
 window.addEventListener('beforeunload',()=>{try{if(BIOSTOCK_SYNC.user&&BIOSTOCK_SYNC.cache){BIOSTOCK_SYNC.cache.payload=bioLocalPayloadFromState();localStorage.setItem(bioLocalKey(BIOSTOCK_SYNC.user.uid),JSON.stringify(BIOSTOCK_SYNC.cache));}}catch(e){}});
