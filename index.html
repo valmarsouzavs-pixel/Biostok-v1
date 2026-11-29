@@ -18,6 +18,8 @@
   <script src="./firebase-config.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <!-- Pinned local copy of html5-qrcode 2.3.8 (Apache-2.0); no scanner CDN request. -->
+  <script src="./html5-qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -609,8 +611,9 @@
           </div>
 
           <div class="flex flex-col sm:flex-row gap-2">
-            <input id="estoqueSearchInput" oninput="renderEstoqueGrid()" type="text" placeholder="🔍 Filtrar estoque..."
+            <input id="estoqueSearchInput" oninput="renderEstoqueGrid()" type="text" placeholder="🔍 Filtrar nome, código ou código de barras..."
               class="pill-input flex-1 px-4 py-2 text-xs" />
+            <button type="button" onclick="startBarcodeScan('search')" class="pill-btn pill-ghost px-3 py-2 text-xs" aria-label="Ler código de barras para buscar">📷 Ler código</button>
             <div class="flex gap-1 overflow-x-auto">
               <button onclick="setEstoqueCategory('Todos')" data-ecat="Todos" class="ecat-pill pill-btn pill-accent px-3 py-1.5 text-xs">Todos</button>
               <button onclick="setEstoqueCategory('EPI')" data-ecat="EPI" class="ecat-pill pill-btn pill-ghost px-3 py-1.5 text-xs">EPIs</button>
@@ -781,6 +784,15 @@
           <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Código / CA</label>
           <input id="itemCodeInput" type="text" placeholder="Ex: CA-31469" class="pill-input w-full px-4 py-2.5 text-xs" />
         </div>
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Código de barras (opcional)</label>
+          <div class="flex gap-2">
+            <input id="itemBarcodeInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Digite ou leia o código de barras"
+              class="pill-input flex-1 min-w-0 px-4 py-2.5 text-xs" />
+            <button type="button" onclick="startBarcodeScan('item')" class="pill-btn pill-ghost px-3 py-2 text-xs">📷 Ler</button>
+          </div>
+          <p class="text-[10px] mt-1 ml-2" style="color: var(--text-muted);">Separado do Código / CA; ler apenas preenche o campo, sem movimentar estoque.</p>
+        </div>
         <div>
           <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Quantidade em Estoque</label>
           <input id="itemQtyInput" type="number" min="0" value="10" class="pill-input w-full px-4 py-2.5 text-xs font-bold" />
@@ -794,6 +806,22 @@
       <button onclick="saveInventoryItem()" class="pill-btn pill-accent w-full py-3 text-xs font-extrabold">
         💾 Salvar Item no Estoque
       </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: LEITOR DE CÓDIGO DE BARRAS ==================== -->
+  <div id="barcodeModal" class="fixed inset-0 z-[80] hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-labelledby="barcodeModalTitle">
+    <div class="liquid-glass-strong w-full max-w-md rounded-[2rem] p-5 space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="barcodeModalTitle" class="text-base font-extrabold">📷 Leitor de código de barras</h3>
+        <button type="button" onclick="cancelBarcodeScan()" class="pill-btn pill-ghost w-8 h-8 text-xs" aria-label="Fechar leitor">✕</button>
+      </div>
+      <div id="barcodeReaderTarget" class="camera-stage overflow-hidden" style="max-height: 300px; min-height: 220px;">
+        <div class="absolute inset-x-6 top-1/2 border-t-2 border-cyan-300/90 shadow-[0_0_12px_rgba(34,211,238,.9)] pointer-events-none z-10"></div>
+      </div>
+      <p id="barcodeStatus" class="text-xs text-center" role="status">Preparando câmera…</p>
+      <p class="text-[10px] text-center" style="color: var(--text-muted);">Leitor local html5-qrcode 2.3.8 (sem chamada a CDN para leitura); requer HTTPS, permissão e acesso à câmera. Após carregar o app e o arquivo do leitor, a leitura pode funcionar offline. Se a câmera não estiver disponível, digite o código. Não altera o estoque.</p>
+      <button type="button" onclick="cancelBarcodeScan()" class="pill-btn pill-ghost w-full py-2.5 text-xs">Cancelar</button>
     </div>
   </div>
 
@@ -1420,8 +1448,13 @@
       deviceIndex: 0,
       rafId: null,
       autoCaptureFrames: 0,
+      startGeneration: 0,
 
-      async stopAll() {
+      async stopAll(preservePendingStart = false, calledByBarcodeReader = false) {
+        if (!preservePendingStart) this.startGeneration++;
+        if (!calledByBarcodeReader && typeof BarcodeReader !== 'undefined' && BarcodeReader.active) {
+          await BarcodeReader.stop(false, true, true);
+        }
         if (this.rafId) {
           cancelAnimationFrame(this.rafId);
           this.rafId = null;
@@ -1437,7 +1470,7 @@
           this.stream = null;
         }
 
-        ['balcaoVideo', 'devolverVideo', 'itemVideo', 'personVideo'].forEach(id => {
+        ['balcaoVideo', 'devolverVideo', 'itemVideo', 'personVideo', 'barcodeVideo'].forEach(id => {
           const v = document.getElementById(id);
           if (v) {
             v.pause();
@@ -1487,9 +1520,14 @@
       },
 
       async start(target, preferredFacing = null, specificDeviceId = null) {
-        await this.stopAll();
+        if (typeof BarcodeReader !== 'undefined' && BarcodeReader.active) {
+          await BarcodeReader.stop(false, true, true);
+        }
+        const startGeneration = ++this.startGeneration;
+        await this.stopAll(true);
         // Wait 140ms so Android OS unlocks hardware camera cleanly
         await new Promise(r => setTimeout(r, 140));
+        if (startGeneration !== this.startGeneration) return false;
 
         const facing = preferredFacing || this.lensByTarget[target] || 'environment';
         this.lensByTarget[target] = facing;
@@ -1498,7 +1536,8 @@
           balcao: document.getElementById('balcaoVideo'),
           devolver: document.getElementById('devolverVideo'),
           item: document.getElementById('itemVideo'),
-          person: document.getElementById('personVideo')
+          person: document.getElementById('personVideo'),
+          barcode: document.getElementById('barcodeVideo')
         };
         const errMap = {
           balcao: document.getElementById('balcaoCamError'),
@@ -1536,12 +1575,20 @@
         for (const constraints of attempts) {
           try {
             acquiredStream = await navigator.mediaDevices.getUserMedia(constraints);
+            if (startGeneration !== this.startGeneration) {
+              acquiredStream?.getTracks?.().forEach(track => track.stop());
+              return false;
+            }
             if (acquiredStream) break;
           } catch (err) {
             lastError = err;
           }
         }
 
+        if (startGeneration !== this.startGeneration) {
+          acquiredStream?.getTracks?.().forEach(track => track.stop());
+          return false;
+        }
         if (!acquiredStream) {
           const humanMsg = this.formatCameraError(lastError);
           if (errMap[target]) {
@@ -1561,6 +1608,11 @@
           const devices = await navigator.mediaDevices.enumerateDevices();
           this.deviceIds = devices.filter(d => d.kind === 'videoinput').map(d => d.deviceId);
         } catch (_) {}
+        if (startGeneration !== this.startGeneration) {
+          acquiredStream.getTracks().forEach(track => track.stop());
+          if (this.stream === acquiredStream) { this.stream = null; this.activeTarget = null; }
+          return false;
+        }
 
         // Apply mirror ONLY for front camera
         const trackSettings = acquiredStream.getVideoTracks()[0]?.getSettings?.() || {};
@@ -1582,6 +1634,7 @@
           videoEl.onloadedmetadata = () => resolve();
           setTimeout(resolve, 1000);
         });
+        if (startGeneration !== this.startGeneration || this.activeTarget !== target || this.stream !== acquiredStream) return false;
 
         try {
           await videoEl.play();
@@ -1589,6 +1642,7 @@
           console.warn('Autoplay play() aviso:', playErr);
         }
 
+        if (startGeneration !== this.startGeneration || this.activeTarget !== target || this.stream !== acquiredStream) return false;
         this.updateLensLabels(target, actualFacing, trackSettings);
         this.updateReaderButtonsUI();
 
@@ -1930,7 +1984,7 @@
       const q = document.getElementById('balcaoSearchInput').value.toLowerCase();
       const list = state.items.filter(i => {
         const matchCat = state.balcaoCategory === 'Todos' || i.category === state.balcaoCategory;
-        const matchText = i.name.toLowerCase().includes(q) || (i.code || '').toLowerCase().includes(q);
+        const matchText = String(i.name || '').toLowerCase().includes(q) || String(i.code || '').toLowerCase().includes(q) || normalizeBarcode(i.barcode).toLowerCase().includes(q);
         return matchCat && matchText;
       });
 
@@ -2238,6 +2292,207 @@
       openReceiptModal(receipt);
     }
 
+    /* Barcode scan fills a form/search only; it never changes quantity, cart, or movement history. */
+    function normalizeBarcode(value) { return String(value == null ? '' : value).trim(); }
+
+    function findItemsByBarcode(value) {
+      const code = normalizeBarcode(value);
+      return code ? state.items.filter(item => normalizeBarcode(item.barcode) === code) : [];
+    }
+
+    const BarcodeReader = {
+      generation: 0,
+      active: false,
+      started: false,
+      pendingStarts: 0,
+      scanner: null,
+      startPromise: null,
+      cameraGeneration: null,
+      destination: null,
+      previousCamera: null,
+      pendingResult: null,
+      ignoredBarcode: null,
+
+      async start(destination) {
+        if (this.pendingStarts > 0) {
+          document.getElementById('barcodeModal').classList.remove('hidden');
+          document.getElementById('barcodeStatus').textContent = 'A solicitação anterior de câmera ainda está sendo resolvida. Aguarde e tente novamente.';
+          return false;
+        }
+        const previous = this.previousCamera || (CameraManager.activeTarget && CameraManager.activeTarget !== 'barcode'
+          ? { target: CameraManager.activeTarget, facing: CameraManager.lensByTarget[CameraManager.activeTarget] || 'environment' }
+          : null);
+        if (this.active) await this.stop(false, true);
+        const token = ++this.generation;
+        this.active = true;
+        this.started = false;
+        this.destination = destination;
+        this.previousCamera = previous;
+        this.pendingResult = null;
+        this.ignoredBarcode = null;
+        const modal = document.getElementById('barcodeModal');
+        const status = document.getElementById('barcodeStatus');
+        modal.classList.remove('hidden');
+        status.textContent = 'Preparando leitor e solicitando acesso à câmera…';
+        if (typeof Html5Qrcode !== 'function' || typeof Html5QrcodeSupportedFormats === 'undefined') {
+          status.textContent = 'O leitor local não carregou. Atualize o app ou digite o código manualmente.';
+          this.active = false;
+          return false;
+        }
+
+        // Claim the shared camera before html5-qrcode requests permission. CameraManager
+        // invalidates this lease if another camera action wins the race.
+        const lease = ++CameraManager.startGeneration;
+        this.cameraGeneration = lease;
+        await CameraManager.stopAll(true, true);
+        if (token !== this.generation || lease !== CameraManager.startGeneration) return false;
+        CameraManager.activeTarget = 'barcode';
+        CameraManager.stream = null; // stream is owned/released by the pinned html5-qrcode instance
+        CameraManager.updateReaderButtonsUI();
+
+        try {
+          const formats = [
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.UPC_A,
+            Html5QrcodeSupportedFormats.UPC_E,
+            Html5QrcodeSupportedFormats.CODE_128,
+            Html5QrcodeSupportedFormats.CODE_39,
+            Html5QrcodeSupportedFormats.ITF
+          ];
+          const scanner = new Html5Qrcode('barcodeReaderTarget', { verbose: false, formatsToSupport: formats });
+          this.scanner = scanner;
+          const pending = scanner.start(
+            { facingMode: 'environment' },
+            { fps: 10, qrbox: { width: 280, height: 150 }, aspectRatio: 1.777778 },
+            decodedText => {
+              if (token !== this.generation || !this.active) return;
+              if (!this.started) { this.pendingResult = decodedText; return; }
+              this.complete(decodedText, token);
+            },
+            () => {}
+          );
+          this.startPromise = pending;
+          this.pendingStarts++;
+          try {
+            await pending;
+          } catch (error) {
+            if (token === this.generation) {
+              const detail = error && error.message ? error.message : String(error || '');
+              status.textContent = /permission|notallowed|denied/i.test(detail)
+                ? 'Permissão de câmera negada. Libere o acesso à câmera e tente novamente; também é possível digitar o código.'
+                : 'Não foi possível iniciar a câmera. Confira HTTPS, permissão e disponibilidade do dispositivo; digite o código se necessário.';
+              await this.stop(true, false);
+            } else {
+              await this.releaseScanner(scanner, false);
+            }
+            return false;
+          } finally {
+            this.pendingStarts = Math.max(0, this.pendingStarts - 1);
+            if (this.startPromise === pending) this.startPromise = null;
+          }
+          if (token !== this.generation || !this.active || lease !== CameraManager.startGeneration || CameraManager.activeTarget !== 'barcode') {
+            await this.releaseScanner(scanner, true);
+            return false;
+          }
+          this.started = true;
+          status.textContent = 'Aponte a câmera para o código de barras.';
+          const pendingResult = this.pendingResult;
+          this.pendingResult = null;
+          if (pendingResult) this.complete(pendingResult, token);
+          return true;
+        } catch (error) {
+          if (token === this.generation) {
+            status.textContent = 'Leitor indisponível. Tente novamente ou digite o código manualmente.';
+            await this.stop(true, false);
+          }
+          return false;
+        }
+      },
+
+      async releaseScanner(scanner, started) {
+        if (!scanner) return;
+        try {
+          if (started) await scanner.stop();
+        } catch (_) {}
+        try {
+          await scanner.clear();
+        } catch (_) {}
+      },
+
+      complete(value, token) {
+        if (token !== this.generation || !this.active || !this.started) return;
+        const code = normalizeBarcode(value);
+        if (!code) return;
+        if (code === this.ignoredBarcode) return;
+        const destination = this.destination;
+        if (destination === 'item') {
+          const input = document.getElementById('itemBarcodeInput');
+          const current = normalizeBarcode(input.value);
+          if (current && current !== code && !window.confirm('Substituir o código de barras já preenchido? O Código / CA será preservado.')) {
+            this.ignoredBarcode = code;
+            document.getElementById('barcodeStatus').textContent = 'Código atual mantido. Aponte para outro código ou cancele.';
+            return;
+          }
+          input.value = code;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        } else if (destination === 'search') {
+          const input = document.getElementById('estoqueSearchInput');
+          input.value = code;
+          setEstoqueCategory('Todos');
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          renderEstoqueGrid();
+        }
+        showToast('Código lido. Confira antes de salvar; estoque não foi alterado.');
+        this.stop(true, true);
+      },
+
+      async stop(restore = true, closeModal = true, calledByCameraManager = false) {
+        const previous = this.previousCamera;
+        const token = ++this.generation;
+        const scanner = this.scanner;
+        const startPromise = this.startPromise;
+        const wasStarted = this.started;
+        const ownsLease = this.cameraGeneration === CameraManager.startGeneration &&
+          (CameraManager.activeTarget === 'barcode' || !CameraManager.activeTarget);
+        this.active = false;
+        this.started = false;
+        this.scanner = null;
+        this.destination = null;
+        this.previousCamera = null;
+        this.pendingResult = null;
+        this.ignoredBarcode = null;
+        this.cameraGeneration = null;
+        if (closeModal) document.getElementById('barcodeModal').classList.add('hidden');
+        if (scanner) {
+          if (wasStarted) {
+            await this.releaseScanner(scanner, true);
+          } else if (startPromise) {
+            // getUserMedia itself cannot be aborted in all WebViews. Release immediately
+            // when its pending start settles, and do not let it take over another camera.
+            startPromise.then(() => this.releaseScanner(scanner, true), () => this.releaseScanner(scanner, false));
+          } else {
+            await this.releaseScanner(scanner, false);
+          }
+        }
+        if (!calledByCameraManager && ownsLease) await CameraManager.stopAll(false, true);
+        if (token === this.generation && restore && previous && document.visibilityState !== 'hidden' && !CameraManager.activeTarget) {
+          await CameraManager.start(previous.target, previous.facing);
+        }
+      }
+    };
+
+    function startBarcodeScan(destination) { return BarcodeReader.start(destination); }
+    function cancelBarcodeScan() { return BarcodeReader.stop(true, true); }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && BarcodeReader.active) {
+        BarcodeReader.stop(false, true);
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      if (BarcodeReader.active) BarcodeReader.stop(false, true);
+    });
+
     /* =========================================================================
        7. ESTOQUE (PHOTOS VIA LIVE CAMERA, NATIVE CAMERA & GALLERY)
        ========================================================================= */
@@ -2254,7 +2509,7 @@
       const q = document.getElementById('estoqueSearchInput').value.toLowerCase();
       const list = state.items.filter(i => {
         const matchCat = state.estoqueCategory === 'Todos' || i.category === state.estoqueCategory;
-        const matchText = i.name.toLowerCase().includes(q) || (i.code || '').toLowerCase().includes(q);
+        const matchText = String(i.name || '').toLowerCase().includes(q) || String(i.code || '').toLowerCase().includes(q) || normalizeBarcode(i.barcode).toLowerCase().includes(q);
         return matchCat && matchText;
       });
 
@@ -2276,7 +2531,8 @@
                   ${isLow ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/25 text-red-300">Baixo</span>` : ''}
                 </div>
                 <h4 class="text-xs font-extrabold mt-1 line-clamp-2">${escapeHtml(item.name)}</h4>
-                <div class="text-[11px]" style="color: var(--text-muted);">Cód: ${escapeHtml(item.code || '—')}</div>
+                <div class="text-[11px]" style="color: var(--text-muted);">Cód / CA: ${escapeHtml(item.code || '—')}</div>
+                ${item.barcode ? `<div class="text-[10px]" style="color: var(--text-muted);">Barras: ${escapeHtml(item.barcode)}</div>` : ''}
               </div>
             </div>
 
@@ -2316,6 +2572,7 @@
         document.getElementById('itemNameInput').value = item.name;
         document.getElementById('itemCategoryInput').value = item.category;
         document.getElementById('itemCodeInput').value = item.code || '';
+        document.getElementById('itemBarcodeInput').value = item.barcode || '';
         document.getElementById('itemQtyInput').value = item.qty;
         document.getElementById('itemUnitInput').value = item.unit || 'un';
         state.tempItemPhoto = item.photo || '';
@@ -2324,6 +2581,7 @@
         document.getElementById('itemNameInput').value = '';
         document.getElementById('itemCategoryInput').value = 'EPI';
         document.getElementById('itemCodeInput').value = '';
+        document.getElementById('itemBarcodeInput').value = '';
         document.getElementById('itemQtyInput').value = 10;
         document.getElementById('itemUnitInput').value = 'un';
         state.tempItemPhoto = '';
@@ -2333,6 +2591,7 @@
     }
 
     function closeItemModal() {
+      if (BarcodeReader.active) BarcodeReader.stop(false, true);
       stopItemLiveCamera();
       document.getElementById('itemModal').classList.add('hidden');
     }
@@ -2403,11 +2662,17 @@
         name,
         category: document.getElementById('itemCategoryInput').value,
         code: document.getElementById('itemCodeInput').value.trim(),
+        barcode: normalizeBarcode(document.getElementById('itemBarcodeInput').value),
         qty: Math.max(0, parseInt(document.getElementById('itemQtyInput').value || '0', 10)),
         unit: document.getElementById('itemUnitInput').value.trim() || 'un',
         photo: state.tempItemPhoto
       };
 
+      const duplicateBarcode = payload.barcode && state.items.find(i => i.id !== editId && normalizeBarcode(i.barcode) === payload.barcode);
+      if (duplicateBarcode) {
+        showToast('⚠️ Esse código de barras já está cadastrado em outro item. Confira antes de salvar.');
+        return;
+      }
       if (editId) {
         const idx = state.items.findIndex(i => i.id === editId);
         if (idx !== -1) state.items[idx] = { ...state.items[idx], ...payload };

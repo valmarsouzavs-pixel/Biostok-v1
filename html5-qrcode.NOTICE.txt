@@ -1,0 +1,10 @@
+Third-party browser library bundled locally in this app
+
+Package: html5-qrcode 2.3.8
+Upstream: https://github.com/mebjas/html5-qrcode
+Registry package: https://registry.npmjs.org/html5-qrcode/-/html5-qrcode-2.3.8.tgz
+Integrity (npm registry SRI): sha512-jsr4vafJhwoLVEDW3n1KvPnCCXWaQfRng0/EEYk1vNcQGcG/htAdhJX0be8YyqMoSz7+hZvOZSTAepsabiuhiQ==
+SHA-256 of bundled html5-qrcode.min.js: 660b12437b1d747e3e68b8be0685c08cb728140110ad213f167b14b66f8b1d8e
+License: Apache-2.0; see html5-qrcode.LICENSE.txt.
+
+The package tarball SHA-512 was verified against the npm registry metadata before extracting the distribution file. The app loads this pinned file from its own origin and does not fetch scanner code from a CDN at runtime.
