@@ -10,7 +10,12 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png" />
-  <title>BioStock Pro AI v5.6 — Liquid Glass</title>
+  <title>BioStock Pro v6.0 — Login e sincronização</title>
+  <!-- Firebase Web SDK v8 compat for older Android WebView installations (including Android 5+). -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+  <script src="./firebase-config.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1062,17 +1067,10 @@
         </div>
       </div>
 
-      <!-- 3. Operators Management (Up to 10 simultaneous logins) -->
+      <!-- Firebase account is the only authenticated identity; legacy operators are labels only. -->
       <div class="liquid-glass rounded-3xl p-4 space-y-3">
-        <h4 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--accent);">🔐 Operadores & Logins (Máx. 10 Simultâneos)</h4>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <input id="newOpName" type="text" placeholder="Nome do Operador" class="pill-input px-3 py-2 text-xs" />
-          <input id="newOpUser" type="text" placeholder="Login" class="pill-input px-3 py-2 text-xs" />
-          <input id="newOpPass" type="text" placeholder="Senha" class="pill-input px-3 py-2 text-xs" />
-        </div>
-        <button type="button" onclick="addOperatorAccount()" class="pill-btn pill-accent w-full py-2 text-xs">
-          ➕ Cadastrar Novo Operador
-        </button>
+        <h4 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--accent);">👤 Identificação das movimentações</h4>
+        <p class="text-xs" style="color: var(--text-muted);">O acesso é feito pela conta Firebase. Cadastros antigos de operadores são apenas registros informativos: não criam logins, sessões independentes nem permissões separadas.</p>
         <div id="operatorsAccountList" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
       </div>
 
@@ -1176,22 +1174,27 @@
       faceModelsLoaded: false
     };
 
+    const BIOSTOCK_DEFAULT_SETTINGS = Object.freeze({
+      bgBase: '#070d19', bgSec: '#0f172a', accent: '#06b6d4', accent2: '#3b82f6',
+      lowStockLimit: 5, soundEnabled: true, soundStyle: 'beep', defaultLens: 'environment',
+      autoStartCam: false, autoIdentify: true, threshold: 0.50
+    });
+
     function loadInitialData() {
-      // Users
+      // Preserve the legacy demo defaults only when no saved key exists. An explicit []
+      // is meaningful: Firebase accounts created fresh must remain genuinely empty.
       const savedUsers = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || 'null');
-      state.users = savedUsers && savedUsers.length ? savedUsers : [
+      state.users = savedUsers !== null ? savedUsers : [
         { id: 'u1', name: 'Administrador Geral', username: 'admin', password: '1234', role: 'Admin' },
         { id: 'u2', name: 'Almoxarife Turno A', username: 'almox1', password: '1234', role: 'Operador' }
       ];
       localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(state.users));
 
-      // Settings
       const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || 'null');
-      if (savedSettings) state.settings = { ...state.settings, ...savedSettings };
+      state.settings = { ...BIOSTOCK_DEFAULT_SETTINGS, ...(savedSettings || {}) };
 
-      // Demo Items
       const savedItems = JSON.parse(localStorage.getItem(STORAGE_KEYS.ITEMS) || 'null');
-      state.items = savedItems || [
+      state.items = savedItems !== null ? savedItems : [
         { id: 'itm1', name: 'Capacete de Segurança Branco', category: 'EPI', code: 'CA-31469', qty: 18, unit: 'un', photo: '' },
         { id: 'itm2', name: 'Luva Vaqueta Petroleira', category: 'EPI', code: 'CA-15890', qty: 4, unit: 'par', photo: '' },
         { id: 'itm3', name: 'Óculos de Proteção Incolor', category: 'EPI', code: 'CA-11268', qty: 25, unit: 'un', photo: '' },
@@ -1200,13 +1203,16 @@
         { id: 'itm6', name: 'Fita Isolante Antichama 20m', category: 'Material', code: 'MAT-089', qty: 40, unit: 'un', photo: '' }
       ];
 
-      // Demo Collaborators
       const savedPeople = JSON.parse(localStorage.getItem(STORAGE_KEYS.PEOPLE) || 'null');
-      state.people = savedPeople || [
+      state.people = savedPeople !== null ? savedPeople : [
         { id: 'p1', name: 'João Marcos Almeida', role: 'Técnico Elétrico', badge: 'MAT-101', photo: '', descriptor: null },
         { id: 'p2', name: 'Fernanda Costa Souza', role: 'Engenheira de Segurança', badge: 'MAT-102', photo: '', descriptor: null }
       ];
-
+      localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(state.items));
+      localStorage.setItem(STORAGE_KEYS.PEOPLE, JSON.stringify(state.people));
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+      
+        
       state.loans = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOANS) || '[]');
       state.receipts = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECEIPTS) || '[]');
       syncSessionsFromStorage();
@@ -1243,13 +1249,13 @@
 
     function updateSessionUI() {
       const count = state.sessions.length;
-      const counterText = `${count} / ${MAX_SIMULTANEOUS_SESSIONS}`;
+      const counterText = 'Conta Firebase';
       const el1 = document.getElementById('loginSessionsCounter');
       const el2 = document.getElementById('headerSessionsCount');
       const el3 = document.getElementById('modalSessionsBadge');
       if (el1) el1.textContent = counterText;
-      if (el2) el2.textContent = `${count}/${MAX_SIMULTANEOUS_SESSIONS}`;
-      if (el3) el3.textContent = counterText;
+      if (el2) el2.textContent = count ? 'Conta ativa' : 'Desconectado';
+      if (el3) el3.textContent = count ? 'Conta ativa' : 'Desconectado';
 
       const cur = getCurrentSession();
       const opLabel = document.getElementById('currentOperatorLabel');
@@ -1313,7 +1319,7 @@
       state.currentSessionId = sid;
 
       enterApp();
-      showToast(`Bem-vindo(a), ${user.name}! (${state.sessions.length}/10 sessões)`);
+      showToast(`Bem-vindo(a), ${user.name}!`);
     });
 
     function attachToExistingSession(sid) {
@@ -2999,15 +3005,10 @@
     }
 
     function renderOperatorsAccountList() {
-      document.getElementById('operatorsAccountList').innerHTML = state.users.map(u => `
-        <div class="liquid-glass rounded-full px-3.5 py-1.5 flex items-center justify-between text-xs">
-          <span><strong>${escapeHtml(u.name)}</strong> (@${escapeHtml(u.username)})</span>
-          ${u.username !== 'admin'
-            ? `<button type="button" onclick="deleteOperatorAccount('${u.id}')" class="text-red-400 font-bold text-[11px]">Remover</button>`
-            : `<span class="text-[10px] opacity-60">Principal</span>`
-          }
-        </div>
-      `).join('');
+      const box=document.getElementById('operatorsAccountList'); if(!box)return;
+      box.innerHTML = state.users.length ? state.users.map(u => `
+        <div class="liquid-glass rounded-full px-3.5 py-1.5 text-xs"><strong>${escapeHtml(u.name||'Operador registrado')}</strong> <span class="opacity-60">(cadastro legado; sem acesso individual)</span></div>
+      `).join('') : '<div class="text-xs opacity-60">Nenhum cadastro legado de operador.</div>';
     }
 
     function addOperatorAccount() {
@@ -3276,14 +3277,518 @@
       }, 2800);
     }
 
-    // Boot
-    window.addEventListener('DOMContentLoaded', () => {
-      loadInitialData();
-      applyThemeColors();
-      initFaceModels();
-      if (state.currentSessionId) {
-        enterApp();
+/* BioStock Pro Firebase Auth + account-scoped Firestore sync (Firebase compat 8.10.1). */
+const BIOSTOCK_SYNC = {
+  prefix: 'biostock.firebase.v1.',
+  auth: null,
+  db: null,
+  user: null,
+  ref: null,
+  cache: null,
+  busy: false,
+  syncTimer: null,
+  syncing: false,
+  pending: false,
+  gate: null,
+  status: null,
+  lastMessage: '',
+  unsubscribe: null,
+  conflictOpen: false,
+  committingRevision: null,
+  authGeneration: 0
+};
+
+function bioText(v) { return String(v == null ? '' : v); }
+function bioSetStatus(message, bad) {
+  BIOSTOCK_SYNC.lastMessage = message;
+  if (BIOSTOCK_SYNC.status) {
+    BIOSTOCK_SYNC.status.textContent = message;
+    BIOSTOCK_SYNC.status.style.color = bad ? '#fca5a5' : '#a7f3d0';
+  }
+}
+function bioSafeError(error) {
+  const code = error && error.code || '';
+  const map = {
+    'auth/invalid-email':'O e-mail não parece válido.',
+    'auth/user-disabled':'Esta conta foi desativada.',
+    'auth/user-not-found':'Conta não encontrada. Crie uma conta ou confira o e-mail.',
+    'auth/wrong-password':'Senha incorreta.',
+    'auth/invalid-credential':'E-mail ou senha incorretos.',
+    'auth/email-already-in-use':'Este e-mail já possui conta. Entre em vez de criar outra.',
+    'auth/weak-password':'Use uma senha mais forte (mínimo de 6 caracteres).',
+    'auth/too-many-requests':'Muitas tentativas. Aguarde e tente novamente.',
+    'auth/network-request-failed':'Sem conexão com o Firebase. Verifique a internet.',
+    'permission-denied':'Acesso negado pelo Firestore. Confira as regras de segurança publicadas.',
+    'failed-precondition':'A operação foi interrompida porque os dados remotos mudaram.'
+  };
+  return map[code] || (error && error.message) || 'Não foi possível concluir. Tente novamente.';
+}
+function bioEsc(s) {
+  return bioText(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function bioEnsureGate() {
+  if (BIOSTOCK_SYNC.gate) return;
+  const gate = document.createElement('div');
+  gate.id = 'bioFirebaseGate';
+  gate.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(3,7,18,.96);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto;color:#f8fafc;font-family:system-ui,-apple-system,Segoe UI,sans-serif';
+  document.body.appendChild(gate);
+  BIOSTOCK_SYNC.gate = gate;
+  const style = document.createElement('style');
+  style.textContent = '#bioFirebaseGate *{box-sizing:border-box}#bioFirebaseGate .bio-card{width:min(100%,460px);padding:24px;border:1px solid rgba(148,163,184,.3);border-radius:22px;background:#111827;box-shadow:0 25px 90px #0008}#bioFirebaseGate h1{font-size:23px;margin:0 0 8px}#bioFirebaseGate p{font-size:13px;line-height:1.5;color:#cbd5e1}#bioFirebaseGate label{display:block;font-size:12px;margin:14px 0 6px;color:#cbd5e1}#bioFirebaseGate input{width:100%;border:1px solid #475569;border-radius:10px;background:#0f172a;color:white;padding:12px;font-size:16px}#bioFirebaseGate button{width:100%;border:0;border-radius:10px;background:#0e7490;color:white;font-weight:700;padding:12px;margin-top:10px;font-size:14px;cursor:pointer}#bioFirebaseGate button.bio-alt{background:#334155}#bioFirebaseGate button.bio-danger{background:#9f1239}#bioFirebaseGate button:disabled{opacity:.55;cursor:wait}#bioFirebaseGate .bio-error{color:#fecaca;white-space:pre-wrap;font-size:13px;margin-top:12px}#bioFirebaseGate .bio-note{font-size:11px;color:#94a3b8}#bioFirebaseGate .bio-status{font-size:12px;color:#a7f3d0;min-height:1.4em;margin-top:10px}';
+  document.head.appendChild(style);
+}
+function bioGateAuth(errorMessage) {
+  bioEnsureGate();
+  const loginScreen=document.getElementById('loginScreen'); if(loginScreen) loginScreen.classList.add('hidden');
+  const appShell=document.getElementById('appShell'); if(appShell) appShell.classList.add('hidden');
+  BIOSTOCK_SYNC.gate.style.display = 'flex';
+  BIOSTOCK_SYNC.gate.innerHTML = '<div class="bio-card"><div style="font-size:32px;margin-bottom:8px">📦</div><h1>BioStock Pro · Conta e sincronização</h1><p>Entre ou crie uma conta para acessar seus dados sincronizados entre dispositivos. Os usuários locais legados não são credenciais Firebase.</p><form id="bioAuthForm"><label for="bioEmail">E-mail</label><input id="bioEmail" type="email" autocomplete="username" required maxlength="254"><label for="bioPassword">Senha</label><input id="bioPassword" type="password" autocomplete="current-password" required minlength="6"><button id="bioSignIn" type="submit">Entrar</button></form><button id="bioSignUp" class="bio-alt" type="button">Criar conta com e-mail e senha</button><button id="bioReset" class="bio-alt" type="button">Enviar link para redefinir senha</button><div class="bio-error" id="bioAuthError">'+bioEsc(errorMessage||'')+'</div><div class="bio-status" id="bioAuthStatus">A conta protege e separa os dados deste usuário.</div><p class="bio-note">A sincronização requer internet. Seus dados locais antigos não serão enviados sem uma escolha explícita. Em dispositivo compartilhado, encerre a sessão ao terminar.</p></div>';
+  const form = document.getElementById('bioAuthForm');
+  const error = document.getElementById('bioAuthError');
+  const status = document.getElementById('bioAuthStatus');
+  const email = () => document.getElementById('bioEmail').value.trim();
+  const pass = () => document.getElementById('bioPassword').value;
+  if (BIOSTOCK_SYNC.auth && BIOSTOCK_SYNC.auth.currentUser) {
+    const retry=document.createElement('button'); retry.type='button'; retry.className='bio-alt'; retry.textContent='Tentar carregar os dados desta conta novamente'; retry.onclick=()=>BIOSTOCK_SYNC.auth.currentUser && bioResolveAccount(BIOSTOCK_SYNC.auth.currentUser).catch(e=>bioGateAuth(bioSafeError(e))); BIOSTOCK_SYNC.gate.querySelector('.bio-card').appendChild(retry);
+    const out=document.createElement('button'); out.type='button'; out.className='bio-danger'; out.textContent='Sair desta conta'; out.onclick=async()=>{try{if(BIOSTOCK_SYNC.cache)await bioSaveLocalCache();if(bioLegacyExists())bioLegacyBackup();bioClearAppStorage();await BIOSTOCK_SYNC.auth.signOut();}catch(e){error.textContent=bioSafeError(e);}}; BIOSTOCK_SYNC.gate.querySelector('.bio-card').appendChild(out);
+  }
+  const buttons = Array.from(BIOSTOCK_SYNC.gate.querySelectorAll('button'));
+  const run = async fn => { error.textContent=''; buttons.forEach(b=>b.disabled=true); try { await fn(); } catch(e) { error.textContent=bioSafeError(e); } finally { buttons.forEach(b=>b.disabled=false); } };
+  form.addEventListener('submit', ev => { ev.preventDefault(); run(()=>BIOSTOCK_SYNC.auth.signInWithEmailAndPassword(email(),pass())); });
+  document.getElementById('bioSignUp').onclick = () => run(()=>BIOSTOCK_SYNC.auth.createUserWithEmailAndPassword(email(),pass()));
+  document.getElementById('bioReset').onclick = () => run(async()=>{ if(!email()) throw new Error('Informe seu e-mail primeiro.'); await BIOSTOCK_SYNC.auth.sendPasswordResetEmail(email()); status.textContent='Link de redefinição enviado, se o endereço estiver cadastrado.'; });
+}
+function bioGateChoice(title, description, choices, statusMessage) {
+  const choiceGeneration=BIOSTOCK_SYNC.authGeneration;
+  BIOSTOCK_SYNC.conflictOpen=true;
+  bioEnsureGate();
+  BIOSTOCK_SYNC.gate.style.display='flex';
+  BIOSTOCK_SYNC.gate.innerHTML='<div class="bio-card"><h1>'+bioEsc(title)+'</h1><p>'+bioEsc(description)+'</p><div class="bio-status">'+bioEsc(statusMessage||'')+'</div><div class="bio-error" id="bioChoiceError"></div>'+choices.map((c,i)=>'<button type="button" class="'+(c.danger?'bio-danger':'')+'" data-choice="'+i+'">'+bioEsc(c.label)+'</button>').join('')+'</div>';
+  BIOSTOCK_SYNC.gate.querySelectorAll('[data-choice]').forEach(btn=>btn.addEventListener('click',async()=>{
+    if(choiceGeneration!==BIOSTOCK_SYNC.authGeneration || BIOSTOCK_SYNC.choiceActiveGeneration!=null) return;
+    BIOSTOCK_SYNC.gate.querySelectorAll('button').forEach(b=>b.disabled=true);
+    BIOSTOCK_SYNC.choiceActiveGeneration=choiceGeneration;
+    try { await choices[Number(btn.getAttribute('data-choice'))].run(); }
+    catch(e) {
+      if(choiceGeneration===BIOSTOCK_SYNC.authGeneration) {
+        const error=document.getElementById('bioChoiceError'); if(error) error.textContent=bioSafeError(e);
+        BIOSTOCK_SYNC.gate.querySelectorAll('button').forEach(b=>b.disabled=false);
       }
+    } finally {
+      if(BIOSTOCK_SYNC.choiceActiveGeneration===choiceGeneration) BIOSTOCK_SYNC.choiceActiveGeneration=null;
+      if(choiceGeneration!==BIOSTOCK_SYNC.authGeneration && BIOSTOCK_SYNC.gate) BIOSTOCK_SYNC.gate.querySelectorAll('button').forEach(b=>b.disabled=false);
+    }
+  }));
+  const leave=document.createElement('button'); leave.type='button'; leave.className='bio-alt'; leave.textContent='Cancelar e sair da conta';
+  leave.onclick=async()=>{try{if(BIOSTOCK_SYNC.cache)await bioSaveLocalCache();if(bioLegacyExists())bioLegacyBackup();bioClearAppStorage();await BIOSTOCK_SYNC.auth.signOut();}catch(e){const error=document.getElementById('bioChoiceError');if(error)error.textContent=bioSafeError(e);}};
+  BIOSTOCK_SYNC.gate.querySelector('.bio-card').appendChild(leave);
+}
+function bioLocalKey(uid) { return BIOSTOCK_SYNC.prefix+'account.'+uid+'.cache'; }
+function bioArchiveAccountCache(uid) {
+  if(!uid) return null;
+  const key=bioLocalKey(uid), raw=localStorage.getItem(key);
+  if(raw===null) return null;
+  const archiveKey=BIOSTOCK_SYNC.prefix+'account.'+uid+'.recovery.'+new Date().toISOString().replace(/[:.]/g,'-');
+  try {
+    localStorage.setItem(archiveKey,JSON.stringify({createdAt:new Date().toISOString(),raw}));
+    if(localStorage.getItem(archiveKey)===null) throw new Error('backup verification failed');
+    return archiveKey;
+  } catch(e) { throw new Error('Não foi possível guardar a cópia anterior desta conta. Libere espaço antes de iniciar dados novos.'); }
+}
+function bioLegacyExists() {
+  return [STORAGE_KEYS.USERS,STORAGE_KEYS.ITEMS,STORAGE_KEYS.PEOPLE,STORAGE_KEYS.LOANS,STORAGE_KEYS.RECEIPTS,STORAGE_KEYS.SETTINGS].some(k=>localStorage.getItem(k)!==null);
+}
+function bioLegacyBackup() {
+  const raw={}; let n=0;
+  Object.keys(STORAGE_KEYS).forEach(k=>{ const key=STORAGE_KEYS[k]; const value=localStorage.getItem(key); if(value!==null){raw[key]=value;n++;} });
+  if (!n) return null;
+  const backupKey=BIOSTOCK_SYNC.prefix+'legacy-backup.'+new Date().toISOString().replace(/[:.]/g,'-');
+  try {
+    const serialized=JSON.stringify({createdAt:new Date().toISOString(),data:raw});
+    localStorage.setItem(backupKey,serialized);
+    if(localStorage.getItem(backupKey)!==serialized) throw new Error('backup verification failed');
+    return backupKey;
+  } catch(e) { throw new Error('Não foi possível criar uma cópia local de segurança. Libere espaço antes de continuar.'); }
+}
+function bioClearAppStorage() { Object.keys(STORAGE_KEYS).forEach(k=>{ try{localStorage.removeItem(STORAGE_KEYS[k]);}catch(e){} }); try{sessionStorage.removeItem(STORAGE_KEYS.TAB_SESSION);}catch(e){} }
+function bioPayloadFromState() {
+  return {
+    users: (state.users||[]).map(u=>{ const x=JSON.parse(JSON.stringify(u)); delete x.password; return x; }),
+    items: JSON.parse(JSON.stringify(state.items||[])),
+    people: JSON.parse(JSON.stringify(state.people||[])),
+    loans: JSON.parse(JSON.stringify(state.loans||[])),
+    receipts: JSON.parse(JSON.stringify(state.receipts||[])),
+    settings: JSON.parse(JSON.stringify(state.settings||{})),
+    activeTab: state.activeTab || 'balcao'
+  };
+}
+function bioLocalPayloadFromState() {
+  const p=bioPayloadFromState(); p.users=JSON.parse(JSON.stringify(state.users||[])); return p;
+}
+function bioNormalizePayload(p) {
+  if(!p || typeof p!=='object' || !Array.isArray(p.items) || !Array.isArray(p.people) || !Array.isArray(p.loans) || !Array.isArray(p.receipts)) throw new Error('Os dados selecionados não têm um formato BioStock válido; nada foi substituído.');
+  return {users:Array.isArray(p.users)?p.users:[],items:p.items,people:p.people,loans:p.loans,receipts:p.receipts,settings:(p.settings&&typeof p.settings==='object')?p.settings:{},activeTab:p.activeTab||'balcao'};
+}
+function bioApplyPayload(p) {
+  const clean=bioNormalizePayload(p);
+  const keys=Object.keys(STORAGE_KEYS).map(k=>STORAGE_KEYS[k]);
+  const previous={}; keys.forEach(k=>{previous[k]=localStorage.getItem(k);});
+  try {
+    bioClearAppStorage();
+    localStorage.setItem(STORAGE_KEYS.USERS,JSON.stringify(clean.users));
+    localStorage.setItem(STORAGE_KEYS.ITEMS,JSON.stringify(clean.items));
+    localStorage.setItem(STORAGE_KEYS.PEOPLE,JSON.stringify(clean.people));
+    localStorage.setItem(STORAGE_KEYS.LOANS,JSON.stringify(clean.loans));
+    localStorage.setItem(STORAGE_KEYS.RECEIPTS,JSON.stringify(clean.receipts));
+    localStorage.setItem(STORAGE_KEYS.SETTINGS,JSON.stringify(clean.settings));
+    localStorage.setItem(STORAGE_KEYS.SESSIONS,'[]');
+    loadInitialData();
+  } catch(e) {
+    // Best-effort rollback prevents quota or storage errors from leaving a half-applied dataset.
+    keys.forEach(k=>{try{if(previous[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,previous[k]);}catch(rollbackError){}});
+    throw new Error('Os dados não foram aplicados por completo; a versão anterior foi restaurada quando possível. '+bioSafeError(e));
+  }
+  state.activeTab=clean.activeTab;
+  state.sessions=[]; state.currentSessionId=null;
+}
+function bioAuthSession() {
+  BIOSTOCK_SYNC.conflictOpen=false;
+  // Firebase authenticates one account for the whole stock. Legacy operator rows are
+  // records only, not individual identities or permission boundaries.
+  const accountEmail=BIOSTOCK_SYNC.user.email||'Conta Firebase';
+  const operator={id:'firebase-'+BIOSTOCK_SYNC.user.uid,name:accountEmail,username:accountEmail,role:'Conta Firebase'};
+  const sid='FBAUTH-'+BIOSTOCK_SYNC.user.uid;
+  state.sessions=[{sessionId:sid,userId:operator.id,name:operator.name,username:operator.username,role:operator.role,loginAt:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),lastActive:Date.now()}];
+  state.currentSessionId=sid;
+  localStorage.setItem(STORAGE_KEYS.SESSIONS,JSON.stringify(state.sessions));
+  sessionStorage.setItem(STORAGE_KEYS.TAB_SESSION,sid);
+  BIOSTOCK_SYNC.gate.style.display='none';
+  const loginScreen=document.getElementById('loginScreen'); if(loginScreen) loginScreen.classList.add('hidden');
+  const appShell=document.getElementById('appShell'); if(appShell) appShell.classList.remove('hidden');
+  updateSessionUI(); renderAll(); initFaceModels();
+  bioInstallAccountControl();
+  bioInstallRealtimeListener();
+  bioSetStatus('Conectado · '+BIOSTOCK_SYNC.user.email,false);
+}
+function bioInstallAccountControl() {
+  const existing=document.getElementById('bioAccountControl');
+  if(existing) { const email=document.getElementById('bioAccountEmail'); if(email)email.textContent=BIOSTOCK_SYNC.user.email||'Conta Firebase'; const status=document.getElementById('bioSyncStatus'); if(status){BIOSTOCK_SYNC.status=status;status.textContent='Conectado';} return; }
+  const shell=document.getElementById('appShell'); if(!shell)return;
+  const box=document.createElement('div'); box.id='bioAccountControl';
+  box.style.cssText='position:fixed;right:10px;top:10px;z-index:99000;display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:12px;background:rgba(15,23,42,.93);border:1px solid #475569;color:#e2e8f0;font:11px system-ui;max-width:calc(100vw - 20px)';
+  const label=document.createElement('span'); label.id='bioAccountEmail'; label.textContent=BIOSTOCK_SYNC.user.email||'Conta Firebase'; label.style.cssText='max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+  const sync=document.createElement('span'); sync.id='bioSyncStatus'; sync.textContent='Sincronizado'; BIOSTOCK_SYNC.status=sync;
+  const button=document.createElement('button'); button.type='button'; button.textContent='Sair'; button.style.cssText='background:#9f1239;border:0;border-radius:8px;padding:6px 9px;color:white;font-weight:700';
+  button.onclick=async()=>{ button.disabled=true; try{ await bioSaveLocalCache(); await BIOSTOCK_SYNC.auth.signOut(); }catch(e){button.disabled=false;alert(bioSafeError(e));} };
+  box.append(label,sync,button); shell.appendChild(box);
+}
+function bioRestoreOperatorPasswords(localPayload, remotePayload) {
+  const passwords={};
+  ((localPayload&&localPayload.users)||[]).forEach(u=>{ if(u&&u.id&&u.password) passwords[u.id]=u.password; });
+  // Passwords are device-local legacy credentials: never trust or copy them from Firestore.
+  return Object.assign({},remotePayload,{users:(remotePayload.users||[]).map(u=>{
+    const clean=Object.assign({},u); delete clean.password;
+    if(clean.id && passwords[clean.id]) clean.password=passwords[clean.id];
+    return clean;
+  })});
+}
+function bioReadCloudDoc(refOverride) {
+  const ref=refOverride||BIOSTOCK_SYNC.ref;
+  if(!ref) return Promise.reject(new Error('A referência da conta Firebase não está disponível.'));
+  return ref.get({source:'server'}).then(s=>s.exists?s.data():null);
+}
+function bioWriteCloud(payload, expectedRevision, refOverride) {
+  const targetRef=refOverride||BIOSTOCK_SYNC.ref;
+  if(!targetRef) return Promise.reject(new Error('A referência da conta Firebase não está disponível.'));
+  const safe=bioNormalizePayload(payload);
+  safe.users=safe.users.map(u=>{const x=JSON.parse(JSON.stringify(u));delete x.password;return x;});
+  const bytes=new Blob([JSON.stringify(safe)]).size;
+  if(bytes>740000) return Promise.reject(new Error('O conjunto de dados excede o limite seguro deste documento Firestore (aprox. 740 KB). Nenhum dado remoto foi alterado; reduza fotos/histórico antes de sincronizar.'));
+  let committedRevision=null;
+  return BIOSTOCK_SYNC.db.runTransaction(tx=>tx.get(targetRef).then(snap=>{
+    const exists=snap.exists; const current=exists?Number((snap.data()||{}).revision||0):null;
+    if(expectedRevision===null ? exists : (!exists || current!==expectedRevision)) {
+      const err=new Error('O Firestore mudou desde a última leitura. Os dados locais foram preservados; escolha explicitamente qual versão manter.'); err.code='failed-precondition'; throw err;
+    }
+    committedRevision=(exists?current:0)+1;
+    tx.set(targetRef,{schemaVersion:1,revision:committedRevision,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),payload:safe});
+  })).then(()=>committedRevision);
+}
+function bioSaveLocalCache() {
+  if(!BIOSTOCK_SYNC.user || !BIOSTOCK_SYNC.cache) return Promise.resolve();
+  BIOSTOCK_SYNC.cache.payload=bioLocalPayloadFromState();
+  try { localStorage.setItem(bioLocalKey(BIOSTOCK_SYNC.user.uid),JSON.stringify(BIOSTOCK_SYNC.cache)); }
+  catch(e) { bioSetStatus('A cópia local não pôde ser salva: espaço insuficiente.',true); throw e; }
+  return Promise.resolve();
+}
+async function bioCommitLocal(expectedRevision) {
+  if(!BIOSTOCK_SYNC.user) throw new Error('A sessão Firebase terminou.');
+  const commitUser=BIOSTOCK_SYNC.user, commitRef=BIOSTOCK_SYNC.ref;
+  const sent=bioPayloadFromState();
+  const sentText=JSON.stringify(sent);
+  BIOSTOCK_SYNC.committingRevision=(expectedRevision===null?1:Number(expectedRevision)+1);
+  try {
+    const nextRevision=await bioWriteCloud(sent,expectedRevision,commitRef);
+    // An auth transition may finish while Firestore is committing. Never stamp the old
+    // result into the newly selected account's cache or UI.
+    if(!BIOSTOCK_SYNC.user || BIOSTOCK_SYNC.user.uid!==commitUser.uid) return;
+    const currentLocal=bioLocalPayloadFromState();
+    BIOSTOCK_SYNC.cache={payload:currentLocal,revision:nextRevision,dirty:JSON.stringify(bioPayloadFromState())!==sentText,schemaVersion:1};
+    await bioSaveLocalCache();
+    bioSetStatus(BIOSTOCK_SYNC.cache.dirty?'Alterações novas aguardando sincronização':'Sincronizado',false);
+    if(BIOSTOCK_SYNC.cache.dirty) bioScheduleSync();
+  } finally { if(BIOSTOCK_SYNC.ref===commitRef) BIOSTOCK_SYNC.committingRevision=null; }
+}
+function bioAssertChoiceCurrent(generation) {
+  if(generation!=null && generation!==BIOSTOCK_SYNC.authGeneration) {
+    throw new Error('A conta ativa mudou. Reabra a escolha para evitar aplicar dados na conta errada.');
+  }
+}
+async function bioSelectRemote(remote, localCache, backupLegacy) {
+  const generation=BIOSTOCK_SYNC.choiceActiveGeneration;
+  bioAssertChoiceCurrent(generation);
+  if(backupLegacy && bioLegacyExists()) bioLegacyBackup();
+  let localPayload=localCache&&localCache.payload;
+  if(backupLegacy) {
+    // Keep matching legacy operator credentials on this device only; never upload them.
+    try {
+      const oldUsers=JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS)||'null');
+      if(Array.isArray(oldUsers)) localPayload=Object.assign({},localPayload||{},{users:[...oldUsers,...((localPayload&&localPayload.users)||[])]});
+    } catch(e) {}
+  }
+  const payload=bioRestoreOperatorPasswords(localPayload,remote.payload);
+  bioApplyPayload(payload);
+  BIOSTOCK_SYNC.cache={payload:bioLocalPayloadFromState(),revision:Number(remote.revision||0),dirty:false,schemaVersion:1};
+  await bioSaveLocalCache(); bioAssertChoiceCurrent(generation); bioAuthSession();
+}
+async function bioSelectLocal(payload, revision, isLegacy, backupLegacy) {
+  const generation=BIOSTOCK_SYNC.choiceActiveGeneration;
+  bioAssertChoiceCurrent(generation);
+  if(isLegacy) {
+    if(bioLegacyExists()) bioLegacyBackup();
+    // The data is read from the existing localStorage keys only after this explicit choice.
+    loadInitialData(); payload=bioLocalPayloadFromState();
+  }
+  payload=bioNormalizePayload(payload);
+  bioApplyPayload(payload);
+  BIOSTOCK_SYNC.cache={payload:bioLocalPayloadFromState(),revision:revision,dirty:true,schemaVersion:1};
+  await bioSaveLocalCache(); bioAssertChoiceCurrent(generation);
+  await bioCommitLocal(revision); bioAssertChoiceCurrent(generation);
+  bioAuthSession();
+}
+async function bioUseFreshData(backupLegacy) {
+  const generation=BIOSTOCK_SYNC.choiceActiveGeneration;
+  bioAssertChoiceCurrent(generation);
+  if(backupLegacy && bioLegacyExists()) bioLegacyBackup();
+  // A fresh dataset must not inherit this browser's state/settings/demo rows. Preserve
+  // any same-account cache under a separate recovery key before replacing it.
+  bioArchiveAccountCache(BIOSTOCK_SYNC.user && BIOSTOCK_SYNC.user.uid);
+  const activeKeys=Object.keys(STORAGE_KEYS).map(k=>STORAGE_KEYS[k]);
+  const previous={}; activeKeys.forEach(k=>{previous[k]=localStorage.getItem(k);});
+  try {
+    bioClearAppStorage();
+    localStorage.setItem(STORAGE_KEYS.USERS,'[]');
+    localStorage.setItem(STORAGE_KEYS.ITEMS,'[]');
+    localStorage.setItem(STORAGE_KEYS.PEOPLE,'[]');
+    localStorage.setItem(STORAGE_KEYS.LOANS,'[]');
+    localStorage.setItem(STORAGE_KEYS.RECEIPTS,'[]');
+    localStorage.setItem(STORAGE_KEYS.SETTINGS,JSON.stringify(BIOSTOCK_DEFAULT_SETTINGS));
+    localStorage.setItem(STORAGE_KEYS.SESSIONS,'[]');
+    loadInitialData();
+  } catch(e) {
+    activeKeys.forEach(k=>{try{if(previous[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,previous[k]);}catch(rollbackError){}});
+    throw new Error('Não foi possível preparar os dados novos; os dados locais anteriores foram restaurados quando possível. '+bioSafeError(e));
+  }
+  state.activeTab='balcao'; state.balcaoCategory='Todos'; state.estoqueCategory='Todos';
+  state.gestaoFilter='ALL'; state.selectedCollaboratorId=null; state.cart=[]; state.currentReceipt=null;
+  state.sessions=[]; state.currentSessionId=null;
+  BIOSTOCK_SYNC.cache={payload:bioLocalPayloadFromState(),revision:null,dirty:true,schemaVersion:1};
+  await bioSaveLocalCache(); bioAssertChoiceCurrent(generation);
+  await bioCommitLocal(null); bioAssertChoiceCurrent(generation);
+  bioAuthSession();
+}
+async function bioContinueOffline(cache, user) {
+  const generation=BIOSTOCK_SYNC.choiceActiveGeneration;
+  bioAssertChoiceCurrent(generation);
+  BIOSTOCK_SYNC.user=user;
+  bioApplyPayload(cache.payload);
+  BIOSTOCK_SYNC.cache=cache;
+  bioAuthSession();
+  bioSetStatus('Offline · cópia local da conta',false);
+}
+async function bioResolveAccount(user, generation) {
+  generation=generation==null?BIOSTOCK_SYNC.authGeneration:generation;
+  const isCurrent=()=>generation===BIOSTOCK_SYNC.authGeneration && (!BIOSTOCK_SYNC.auth || !BIOSTOCK_SYNC.auth.currentUser || BIOSTOCK_SYNC.auth.currentUser.uid===user.uid);
+  if(!isCurrent()) return;
+  BIOSTOCK_SYNC.busy=true; BIOSTOCK_SYNC.user=user; bioEnsureGate(); BIOSTOCK_SYNC.gate.style.display='flex';
+  const loginScreen=document.getElementById('loginScreen'); if(loginScreen) loginScreen.classList.add('hidden'); const appShell=document.getElementById('appShell'); if(appShell) appShell.classList.add('hidden');
+  const accountRef=BIOSTOCK_SYNC.db.collection('users').doc(user.uid).collection('private').doc('state');
+  BIOSTOCK_SYNC.ref=accountRef;
+  const readAccountCloud=()=>bioReadCloudDoc(accountRef);
+  const localRaw=localStorage.getItem(bioLocalKey(user.uid));
+  let cache=null;
+  try { if(localRaw) cache=JSON.parse(localRaw); } catch(e) { cache=null; }
+  const hasLegacy=bioLegacyExists();
+  let remote;
+  try { remote=await readAccountCloud(); if(!isCurrent()) return; }
+  catch(e) {
+    if(!isCurrent()) return;
+    BIOSTOCK_SYNC.busy=false;
+    if(cache) {
+      bioGateChoice('Sem conexão com a nuvem','A cópia local desta conta está disponível. Você pode continuar offline; suas alterações ficarão salvas neste dispositivo e haverá uma verificação de conflito quando a conexão voltar.',[
+        {label:'Continuar com a cópia local offline',run:async()=>bioContinueOffline(cache,user)},
+        {label:'Tentar novamente',run:async()=>bioResolveAccount(user)}
+      ],'Conta: '+user.email);
+      return;
+    }
+    bioGateAuth('Não foi possível ler os dados protegidos: '+bioSafeError(e)); return;
+  }
+  BIOSTOCK_SYNC.busy=false;
+  if(remote && (!remote.payload || Number(remote.schemaVersion)!==1 || !Number.isInteger(Number(remote.revision)) || Number(remote.revision)<1)) { bioGateAuth('O documento da nuvem não tem um formato suportado. Não foi alterado.'); return; }
+  if(remote && cache && cache.dirty) {
+    if(Number(cache.revision)===Number(remote.revision)) { try { bioApplyPayload(cache.payload); BIOSTOCK_SYNC.cache=cache; await bioCommitLocal(Number(remote.revision)); if(!isCurrent())return; bioAuthSession(); } catch(e) { if(!isCurrent())return; bioGateChoice('Conflito de sincronização',bioSafeError(e),[{label:'Usar a versão da nuvem',run:async()=>bioSelectRemote(await readAccountCloud(),cache,false)},{label:'Tentar manter este dispositivo',danger:true,run:async()=>{const now=await readAccountCloud();if(!now)throw new Error('A nuvem mudou novamente. Entre de novo para resolver.');await bioSelectLocal(cache.payload,Number(now.revision),false,false);}}]); } return; }
+    bioGateChoice('Conflito entre dispositivos','Há alterações neste dispositivo e uma versão diferente na nuvem. Nada será substituído até você escolher.',[
+      {label:'Usar a versão da nuvem',run:async()=>bioSelectRemote(await readAccountCloud(),cache,false)},
+      {label:'Manter este dispositivo e substituir a nuvem',danger:true,run:async()=>{const now=await readAccountCloud();if(!now)throw new Error('A nuvem mudou novamente. Atualize a tela para decidir de novo.');await bioSelectLocal(cache.payload,Number(now.revision),false,false);}}
+    ],'Conta: '+user.email); return;
+  }
+  if(remote && cache && !cache.dirty && hasLegacy) {
+    bioGateChoice('Dados locais ainda encontrados','A conta tem dados na nuvem e neste dispositivo também há dados locais não associados à cópia da conta. Nada será sobrescrito sem sua escolha; faça uma cópia de segurança local primeiro.',[
+      {label:'Usar os dados da nuvem; guardar os dados locais neste dispositivo',run:async()=>bioSelectRemote(await readAccountCloud(),cache,true)},
+      {label:'Importar os dados locais e substituir a nuvem',danger:true,run:async()=>bioSelectLocal(null,Number((await readAccountCloud()).revision),true,true)}
+    ],'Conta: '+user.email); return;
+  }
+  if(remote && !cache && hasLegacy) {
+    bioGateChoice('Escolha quais dados usar','A conta já tem dados na nuvem e este dispositivo também contém dados locais antigos. Eles nunca serão mesclados automaticamente. Faça uma cópia de segurança local antes de substituir.',[
+      {label:'Usar os dados da nuvem; guardar os dados antigos neste dispositivo',run:async()=>bioSelectRemote(await readAccountCloud(),null,true)},
+      {label:'Importar os dados antigos deste dispositivo e substituir a nuvem',danger:true,run:async()=>bioSelectLocal(null,Number((await readAccountCloud()).revision),true,true)}
+    ],'Conta: '+user.email); return;
+  }
+  if(remote) {
+    try { await bioSelectRemote(remote,cache,false); } catch(e) { bioGateAuth('A leitura da nuvem falhou: '+bioSafeError(e)); }
+    return;
+  }
+  if(cache) {
+    bioGateChoice('Não há documento na nuvem','Foi encontrada uma cópia local desta conta, mas a nuvem não contém dados. Escolha se deseja restaurá-la ou iniciar dados novos.',[
+      {label:'Restaurar a cópia deste dispositivo para a nuvem',run:async()=>bioSelectLocal(cache.payload,null,false,false)},
+      {label:'Começar dados novos e manter a cópia local',danger:true,run:async()=>bioUseFreshData(false)}
+    ],'Conta: '+user.email); return;
+  }
+  if(hasLegacy) {
+    bioGateChoice('Dados locais encontrados','Este dispositivo tem dados legados fora de uma conta. Escolha explicitamente se deseja importá-los ou começar uma conta vazia. Uma cópia de segurança local será criada primeiro.',[
+      {label:'Importar os dados locais para esta conta',run:async()=>bioSelectLocal(null,null,true,true)},
+      {label:'Começar do zero e guardar os dados locais antigos',danger:true,run:async()=>bioUseFreshData(true)}
+    ],'Conta: '+user.email); return;
+  }
+  try { await bioUseFreshData(false); } catch(e) { bioGateAuth('Não foi possível inicializar os dados da conta: '+bioSafeError(e)); }
+}
+
+function bioInstallRealtimeListener() {
+  if(BIOSTOCK_SYNC.unsubscribe) { try{BIOSTOCK_SYNC.unsubscribe();}catch(e){} BIOSTOCK_SYNC.unsubscribe=null; }
+  if(!BIOSTOCK_SYNC.ref || !BIOSTOCK_SYNC.user) return;
+  const listenerUid=BIOSTOCK_SYNC.user.uid, listenerRef=BIOSTOCK_SYNC.ref, listenerGeneration=BIOSTOCK_SYNC.authGeneration;
+  BIOSTOCK_SYNC.unsubscribe=listenerRef.onSnapshot(snapshot=>{
+    if(listenerGeneration!==BIOSTOCK_SYNC.authGeneration || !BIOSTOCK_SYNC.user || BIOSTOCK_SYNC.user.uid!==listenerUid || BIOSTOCK_SYNC.ref!==listenerRef || !BIOSTOCK_SYNC.cache) return;
+    if(!snapshot.exists) return;
+    const remote=snapshot.data()||{}; const revision=Number(remote.revision||0);
+    if(revision===Number(BIOSTOCK_SYNC.cache.revision||0) || revision===BIOSTOCK_SYNC.committingRevision) return;
+    if(BIOSTOCK_SYNC.cache.dirty) {
+      if(BIOSTOCK_SYNC.conflictOpen) return;
+      const local=JSON.parse(JSON.stringify(BIOSTOCK_SYNC.cache));
+      bioGateChoice('Conflito entre dispositivos','A nuvem mudou enquanto este dispositivo também tem alterações pendentes. Seus dados locais foram preservados. Nada será mesclado ou sobrescrito sem sua escolha.',[
+        {label:'Usar a versão mais recente da nuvem',run:async()=>bioSelectRemote(await bioReadCloudDoc(),local,false)},
+        {label:'Manter este dispositivo e substituir a nuvem',danger:true,run:async()=>{const latest=await bioReadCloudDoc();if(!latest)throw new Error('O documento remoto não está disponível.');await bioCommitLocal(Number(latest.revision));bioAuthSession();}}
+      ],'');
+      return;
+    }
+    try {
+      bioApplyPayload(bioRestoreOperatorPasswords(BIOSTOCK_SYNC.cache.payload,remote.payload));
+      BIOSTOCK_SYNC.cache={payload:bioLocalPayloadFromState(),revision:revision,dirty:false,schemaVersion:1};
+      bioSaveLocalCache();
+      bioAuthSession();
+      bioSetStatus('Atualizado de outro dispositivo',false);
+    } catch(e) { bioSetStatus('A atualização da nuvem não foi aplicada: '+bioSafeError(e),true); }
+  },error=>bioSetStatus('Sincronização em tempo real indisponível: '+bioSafeError(error),true));
+}
+
+function bioScheduleSync() {
+  if(!BIOSTOCK_SYNC.user || !BIOSTOCK_SYNC.cache) return;
+  BIOSTOCK_SYNC.cache.payload=bioLocalPayloadFromState(); BIOSTOCK_SYNC.cache.dirty=true;
+  try { localStorage.setItem(bioLocalKey(BIOSTOCK_SYNC.user.uid),JSON.stringify(BIOSTOCK_SYNC.cache)); }
+  catch(e) { bioSetStatus('Falha ao salvar localmente: armazenamento cheio.',true); return; }
+  clearTimeout(BIOSTOCK_SYNC.syncTimer);
+  BIOSTOCK_SYNC.syncTimer=setTimeout(()=>bioFlushSync(),1200);
+  bioSetStatus(navigator.onLine?'Alterações pendentes…':'Offline · alterações salvas localmente',false);
+}
+async function bioFlushSync() {
+  if(BIOSTOCK_SYNC.syncing || !BIOSTOCK_SYNC.user || !BIOSTOCK_SYNC.cache || !BIOSTOCK_SYNC.cache.dirty) return;
+  if(!navigator.onLine) { bioSetStatus('Offline · alterações salvas localmente',false); return; }
+  BIOSTOCK_SYNC.syncing=true;
+  const flushUid=BIOSTOCK_SYNC.user.uid;
+  try { await bioCommitLocal(BIOSTOCK_SYNC.cache.revision); }
+  catch(e) {
+    if(!BIOSTOCK_SYNC.user || BIOSTOCK_SYNC.user.uid!==flushUid) return;
+    if(e && e.code==='failed-precondition') {
+      const cache=BIOSTOCK_SYNC.cache;
+      const remote=await bioReadCloudDoc();
+      if(remote) bioGateChoice('Conflito entre dispositivos','Outra sessão atualizou os dados antes desta sincronização. Seus dados locais continuam salvos e não foram enviados. Escolha qual versão manter.',[
+        {label:'Usar a versão da nuvem',run:async()=>bioSelectRemote(await bioReadCloudDoc(),cache,false)},
+        {label:'Manter este dispositivo e substituir a nuvem',danger:true,run:async()=>{const now=await bioReadCloudDoc();if(!now)throw new Error('A nuvem mudou novamente.');await bioCommitLocal(Number(now.revision));}}
+      ],'');
+      else bioSetStatus('A nuvem mudou; tente sincronizar novamente.',true);
+    } else bioSetStatus('Não sincronizado · '+bioSafeError(e),true);
+  } finally { BIOSTOCK_SYNC.syncing=false; }
+}
+window.addEventListener('online',()=>{if(BIOSTOCK_SYNC.cache&&BIOSTOCK_SYNC.cache.dirty)bioScheduleSync();});
+window.addEventListener('beforeunload',()=>{try{if(BIOSTOCK_SYNC.user&&BIOSTOCK_SYNC.cache){BIOSTOCK_SYNC.cache.payload=bioLocalPayloadFromState();localStorage.setItem(bioLocalKey(BIOSTOCK_SYNC.user.uid),JSON.stringify(BIOSTOCK_SYNC.cache));}}catch(e){}});
+const bioOriginalPersistAll=persistAll;
+persistAll=function(){ bioOriginalPersistAll(); if(BIOSTOCK_SYNC.user && !BIOSTOCK_SYNC.busy) bioScheduleSync(); };
+const bioOriginalLogout=logoutCurrentSession;
+logoutCurrentSession=function(){
+  try { if(BIOSTOCK_SYNC.user) { bioSaveLocalCache(); } }
+  catch(e) { alert('A cópia da conta não pôde ser salva; seus dados locais foram mantidos. Libere espaço e tente sair novamente.'); return; }
+  BIOSTOCK_SYNC.user=null; BIOSTOCK_SYNC.cache=null; BIOSTOCK_SYNC.ref=null;
+  bioClearAppStorage();
+  Promise.resolve(BIOSTOCK_SYNC.auth && BIOSTOCK_SYNC.auth.signOut()).catch(()=>{});
+  if(BIOSTOCK_SYNC.gate) BIOSTOCK_SYNC.gate.style.display='flex';
+  bioGateAuth('');
+  try { CameraManager.stopAll(); } catch(e) {}
+};
+function bioStartFirebase() {
+  try {
+    if(!window.BIOSTOCK_FIREBASE_CONFIG || !window.firebase) throw new Error('Firebase SDK/configuração indisponível.');
+    if(!firebase.apps.length) firebase.initializeApp(window.BIOSTOCK_FIREBASE_CONFIG);
+    BIOSTOCK_SYNC.auth=firebase.auth(); BIOSTOCK_SYNC.db=firebase.firestore();
+    BIOSTOCK_SYNC.auth.onAuthStateChanged(user=>{
+      const generation=++BIOSTOCK_SYNC.authGeneration;
+      const previous=BIOSTOCK_SYNC.user;
+      if(BIOSTOCK_SYNC.unsubscribe){try{BIOSTOCK_SYNC.unsubscribe();}catch(e){} BIOSTOCK_SYNC.unsubscribe=null;}
+      if(user) {
+        if(previous && previous.uid!==user.uid) {
+          let saved=false;
+          try { bioSaveLocalCache(); saved=true; } catch(e) { bioSetStatus('A cópia local falhou; os dados existentes foram mantidos para recuperação.',true); }
+          if(saved) bioClearAppStorage();
+          BIOSTOCK_SYNC.cache=null;
+        }
+        bioResolveAccount(user,generation).catch(e=>{if(generation===BIOSTOCK_SYNC.authGeneration)bioGateAuth(bioSafeError(e));});
+      } else {
+        if(previous) {
+          let saved=false;
+          try { bioSaveLocalCache(); saved=true; } catch(e) { bioSetStatus('A cópia local falhou; os dados existentes foram mantidos para recuperação.',true); }
+          if(saved) bioClearAppStorage();
+        }
+        BIOSTOCK_SYNC.user=null; BIOSTOCK_SYNC.cache=null; BIOSTOCK_SYNC.ref=null; BIOSTOCK_SYNC.busy=false; bioGateAuth('');
+      }
+    },err=>bioGateAuth(bioSafeError(err)));
+  } catch(e) { bioGateAuth('Não foi possível iniciar Firebase: '+bioSafeError(e)); }
+}
+
+
+    // Boot. Do not load or expose unscoped local data until Firebase identifies the account
+    // and the owner explicitly resolves any local/cloud migration conflict.
+    window.addEventListener('DOMContentLoaded', () => {
+      applyThemeColors();
+      bioStartFirebase();
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
