@@ -3451,6 +3451,8 @@ function bioApplyPayload(p) {
     localStorage.setItem(STORAGE_KEYS.SETTINGS,JSON.stringify(clean.settings));
     localStorage.setItem(STORAGE_KEYS.SESSIONS,'[]');
     loadInitialData();
+    // Reapply saved account theme after payload load; DOMContentLoaded ran with defaults.
+    applyThemeColors();
   } catch(e) {
     // Best-effort rollback prevents quota or storage errors from leaving a half-applied dataset.
     keys.forEach(k=>{try{if(previous[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,previous[k]);}catch(rollbackError){}});
