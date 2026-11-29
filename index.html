@@ -11,11 +11,11 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png" />
   <title>BioStock Pro AI v5.6 — Liquid Glass</title>
-  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
-  <script defer src="[https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js](https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js)"></script>
-  <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)">
-  <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin>
-  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap)" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-base: #070d19;
@@ -56,3 +56,946 @@
       background-color: var(--bg-base);
       color: var(--text-main);
       min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    /* Animated Liquid Orbs Background */
+    .liquid-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+      background: radial-gradient(circle at 20% 15%, rgba(var(--accent-rgb), 0.18), transparent 50%),
+                  radial-gradient(circle at 85% 80%, rgba(var(--accent-rgb), 0.14), transparent 55%),
+                  var(--bg-base);
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(70px);
+      opacity: 0.42;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+    .orb-1 {
+      width: 340px; height: 340px;
+      top: -80px; left: -60px;
+      background: var(--accent);
+    }
+    .orb-2 {
+      width: 380px; height: 380px;
+      bottom: -90px; right: -80px;
+      background: var(--accent-2);
+      animation-delay: -6s;
+    }
+    .orb-3 {
+      width: 240px; height: 240px;
+      top: 42%; left: 55%;
+      background: var(--accent);
+      opacity: 0.25;
+      animation-delay: -11s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(28px, -24px) scale(1.08); }
+      100% { transform: translate(-22px, 26px) scale(0.95); }
+    }
+
+    /* Liquid Glass Surfaces */
+    .liquid-glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(var(--glass-blur)) saturate(185%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(185%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-glass), inset 0 1px 0 0 var(--glass-highlight);
+    }
+
+    .liquid-glass-strong {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(200%);
+      -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(200%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-glass), inset 0 1px 0 0 var(--glass-highlight);
+    }
+
+    /* Pill Buttons & Controls */
+    .pill-btn {
+      border-radius: 9999px;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.25);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+    .pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    .pill-accent {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 8px 22px rgba(var(--accent-rgb), 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.38);
+    }
+    .pill-accent:hover {
+      filter: brightness(1.07);
+    }
+
+    .pill-ghost {
+      background: var(--input-bg);
+      color: var(--text-main);
+      border: 1px solid var(--glass-border);
+    }
+    .pill-ghost:hover {
+      background: rgba(var(--accent-rgb), 0.16);
+      border-color: rgba(var(--accent-rgb), 0.45);
+    }
+
+    .pill-input {
+      background: var(--input-bg);
+      color: var(--text-main);
+      border: 1px solid var(--glass-border);
+      border-radius: 9999px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .pill-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.22);
+    }
+
+    .glass-textarea {
+      background: var(--input-bg);
+      color: var(--text-main);
+      border: 1px solid var(--glass-border);
+      border-radius: 1.25rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .glass-textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.22);
+    }
+
+    /* Camera Viewport */
+    .camera-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 310px;
+      border-radius: 1.65rem;
+      overflow: hidden;
+      background: #04070f;
+      border: 1px solid var(--glass-border);
+    }
+    .camera-stage video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .camera-stage canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .mirror-video {
+      transform: scaleX(-1);
+    }
+
+    @keyframes pulseAlert {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+    .low-stock-pulse {
+      animation: pulseAlert 2s infinite;
+      border-color: rgba(239, 68, 68, 0.65) !important;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 9999px; }
+
+    /* Print Styles for Exact Receipt Layout */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #receiptPrintArea, #receiptPrintArea * {
+        visibility: visible !important;
+      }
+      #receiptPrintArea {
+        position: fixed !important;
+        left: 50% !important;
+        top: 16px !important;
+        transform: translateX(-50%) !important;
+        width: 390px !important;
+        max-width: 95vw !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+
+    @keyframes badgePulseGlow {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75);
+      }
+      50% {
+        transform: scale(1.1);
+        box-shadow: 0 0 0 7px rgba(245, 158, 11, 0);
+      }
+    }
+    .return-notif-badge {
+      animation: badgePulseGlow 1.8s infinite ease-in-out;
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.7);
+    }
+  </style>
+</head>
+<body>
+  <div class="liquid-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="liquid-glass-strong w-full max-w-md rounded-[2rem] p-6 sm:p-8 relative overflow-hidden">
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-16 h-16 rounded-full pill-accent flex items-center justify-center text-2xl font-extrabold mb-3 shadow-lg">
+          🛡️
+        </div>
+        <span class="px-3.5 py-1 rounded-full text-xs font-bold tracking-wider uppercase mb-2" style="background: rgba(var(--accent-rgb), 0.18); color: var(--accent); border: 1px solid rgba(var(--accent-rgb), 0.35);">
+          BioStock Pro AI • v5.6
+        </span>
+        <h1 class="text-2xl font-extrabold tracking-tight">Acesso ao Almoxarifado</h1>
+        <p class="text-xs mt-1" style="color: var(--text-muted);">
+          Autenticação multi-operador • Capacidade para até 10 logins simultâneos
+        </p>
+      </div>
+
+      <!-- Active Sessions Indicator -->
+      <div class="liquid-glass rounded-full px-4 py-2.5 mb-5 flex items-center justify-between text-xs">
+        <span class="flex items-center gap-2 font-medium">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          Sessões Simultâneas Ativas
+        </span>
+        <span id="loginSessionsCounter" class="font-mono font-bold px-2.5 py-0.5 rounded-full" style="background: rgba(var(--accent-rgb), 0.2); color: var(--accent);">
+          0 / 10
+        </span>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold mb-1.5 ml-3" style="color: var(--text-muted);">Usuário / Login</label>
+          <input id="loginUserInput" type="text" required autocomplete="username" placeholder="Ex: admin"
+            class="pill-input w-full px-4 py-3 text-sm font-medium" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1.5 ml-3" style="color: var(--text-muted);">Senha</label>
+          <div class="relative">
+            <input id="loginPassInput" type="password" required autocomplete="current-password" placeholder="••••••"
+              class="pill-input w-full px-4 py-3 pr-12 text-sm font-medium" />
+            <button type="button" onclick="toggleLoginPasswordVisibility()"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-xs px-2.5 py-1 rounded-full pill-ghost">
+              👁️
+            </button>
+          </div>
+        </div>
+
+        <div id="loginErrorBox" class="hidden rounded-2xl px-4 py-2.5 text-xs font-semibold bg-red-500/20 border border-red-500/40 text-red-300"></div>
+
+        <button type="submit" class="pill-btn pill-accent w-full py-3.5 text-sm font-bold tracking-wide">
+          🔓 Entrar no Sistema
+        </button>
+      </form>
+
+      <!-- Quick Switch if existing sessions exist on device -->
+      <div id="existingSessionsLoginBox" class="hidden mt-5 pt-4 border-t" style="border-color: var(--glass-border);">
+        <p class="text-[11px] font-semibold uppercase tracking-wider mb-2.5 text-center" style="color: var(--text-muted);">
+          Sessões já conectadas neste dispositivo
+        </p>
+        <div id="existingSessionsLoginList" class="flex flex-wrap gap-2 justify-center"></div>
+      </div>
+
+      <div class="mt-5 text-center text-[11px]" style="color: var(--text-muted);">
+        Acesso padrão: <strong class="font-mono">admin</strong> • Senha: <strong class="font-mono">1234</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="appShell" class="hidden pb-28">
+    <!-- Floating Pill Top Header -->
+    <header class="sticky top-3 z-30 px-3 max-w-5xl mx-auto">
+      <div class="liquid-glass-strong rounded-full px-3.5 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-full pill-accent flex items-center justify-center text-base font-bold shrink-0">
+            🛡️
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-sm tracking-tight truncate">BioStock Pro AI</span>
+              <span id="aiBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 shrink-0">
+                IA Carregando...
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5 text-[11px] truncate" style="color: var(--text-muted);">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+              <span id="currentOperatorLabel" class="truncate font-medium">Operador</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Sessions Switcher Pill -->
+          <button onclick="openSessionsModal()" title="Sessões Simultâneas (até 10)"
+            class="pill-btn pill-ghost px-2.5 py-1.5 text-xs">
+            <span>👥</span>
+            <span id="headerSessionsCount" class="font-mono font-bold" style="color: var(--accent);">1/10</span>
+          </button>
+
+          <!-- Quick Theme Colors Pill -->
+          <button onclick="openColorDrawer()" title="Cores do App e Fundo"
+            class="pill-btn pill-ghost px-2.5 py-1.5 text-xs">
+            <span>🎨</span>
+            <span class="hidden sm:inline">Cores</span>
+          </button>
+
+          <!-- Settings Pill -->
+          <button onclick="openSettingsModal()" title="Configurações"
+            class="pill-btn pill-ghost w-9 h-9 text-sm">
+            ⚙️
+          </button>
+
+          <!-- Logout Pill -->
+          <button onclick="logoutCurrentSession()" title="Sair da Sessão"
+            class="pill-btn px-2.5 py-1.5 text-xs bg-red-500/20 text-red-300 border border-red-500/35 hover:bg-red-500/30">
+            🚪
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Tab Containers -->
+    <main class="max-w-5xl mx-auto px-3 pt-4 space-y-4">
+
+      <!-- ==================== TAB 1: BALCÃO (LIBERAÇÃO) ==================== -->
+      <section id="tab-balcao" class="tab-panel space-y-4">
+        <!-- Facial Reader Card -->
+        <div class="liquid-glass rounded-[1.85rem] p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold flex items-center gap-2">
+                <span>🪪</span> Leitor Facial • Liberação
+              </h2>
+              <p id="balcaoCamStatusText" class="text-xs" style="color: var(--text-muted);">
+                Identificação biométrica automática para retirada
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <!-- Toggle On/Off Facial Reader -->
+              <button id="btnToggleBalcaoCam" onclick="toggleReader('balcao')"
+                class="pill-btn pill-accent px-3.5 py-1.5 text-xs">
+                📷 Ativar Leitor Facial
+              </button>
+
+              <!-- Switch Lens -->
+              <button id="btnSwitchBalcaoLens" onclick="switchCameraLens('balcao')"
+                class="pill-btn pill-ghost px-3 py-1.5 text-xs">
+                🔄 Trocar Lente
+              </button>
+            </div>
+          </div>
+
+          <!-- Camera Viewport or Standby -->
+          <div id="balcaoCamWrapper" class="hidden space-y-2">
+            <div class="camera-stage">
+              <video id="balcaoVideo" autoplay playsinline muted></video>
+              <canvas id="balcaoOverlay"></canvas>
+              <div class="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+                <span id="balcaoLensBadge" class="px-3 py-1 rounded-full text-[11px] font-bold bg-black/60 text-white backdrop-blur-md border border-white/15">
+                  Lente Traseira
+                </span>
+                <span id="balcaoHudPill" class="px-3 py-1 rounded-full text-[11px] font-bold bg-cyan-500/80 text-white backdrop-blur-md">
+                  Procurando rosto...
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div id="balcaoCamStandby" class="rounded-2xl p-4 text-center border border-dashed" style="border-color: var(--glass-border); background: var(--input-bg);">
+            <p class="text-xs font-medium" style="color: var(--text-muted);">
+              Leitor facial em espera. Toque em <strong>Ativar Leitor Facial</strong> para reconhecimento automático ou selecione o colaborador abaixo.
+            </p>
+          </div>
+
+          <div id="balcaoCamError" class="hidden rounded-2xl p-3 text-xs bg-amber-500/20 border border-amber-400/40 text-amber-200"></div>
+
+          <!-- Selected Collaborator Bar -->
+          <div class="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <div class="flex-1 flex items-center gap-2.5 liquid-glass rounded-full px-3.5 py-2">
+              <img id="balcaoCollabAvatar" src="" alt="" class="w-9 h-9 rounded-full object-cover hidden border border-white/25" />
+              <div id="balcaoCollabPlaceholder" class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold" style="background: rgba(var(--accent-rgb), 0.22); color: var(--accent);">
+                👤
+              </div>
+              <div class="min-w-0 flex-1">
+                <div id="balcaoCollabName" class="text-xs font-bold truncate">Nenhum colaborador selecionado</div>
+                <div id="balcaoCollabRole" class="text-[11px] truncate" style="color: var(--text-muted);">Aproxime o rosto ou selecione manualmente</div>
+              </div>
+              <button id="btnRescanBalcao" onclick="resetIdentifiedCollaborator()" class="hidden pill-btn pill-ghost px-2.5 py-1 text-[11px]">
+                🔄 Trocar
+              </button>
+            </div>
+
+            <select id="balcaoManualSelect" onchange="manualSelectCollaborator(this.value)"
+              class="pill-input px-3.5 py-2.5 text-xs font-semibold sm:w-56">
+              <option value="">Selecionar Colaborador...</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Catalog & Cart Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Available Items -->
+          <div class="lg:col-span-7 liquid-glass rounded-[1.85rem] p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold">📦 Selecionar EPIs, Ferramentas e Materiais</h3>
+              <div class="flex gap-1 overflow-x-auto pb-1">
+                <button onclick="setBalcaoCategory('Todos')" data-bcat="Todos" class="bcat-pill pill-btn pill-accent px-3 py-1 text-xs">Todos</button>
+                <button onclick="setBalcaoCategory('EPI')" data-bcat="EPI" class="bcat-pill pill-btn pill-ghost px-3 py-1 text-xs">EPIs</button>
+                <button onclick="setBalcaoCategory('Ferramenta')" data-bcat="Ferramenta" class="bcat-pill pill-btn pill-ghost px-3 py-1 text-xs">Ferramentas</button>
+                <button onclick="setBalcaoCategory('Material')" data-bcat="Material" class="bcat-pill pill-btn pill-ghost px-3 py-1 text-xs">Materiais</button>
+              </div>
+            </div>
+
+            <input id="balcaoSearchInput" oninput="renderBalcaoCatalog()" type="text" placeholder="🔍 Buscar item por nome ou código..."
+              class="pill-input w-full px-4 py-2 text-xs" />
+
+            <div id="balcaoCatalogList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- Release Cart & Observations -->
+          <div class="lg:col-span-5 liquid-glass rounded-[1.85rem] p-4 flex flex-col justify-between space-y-3">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold">🛒 Itens para Liberação</h3>
+                <span id="cartCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold" style="background: rgba(var(--accent-rgb), 0.2); color: var(--accent);">
+                  0 itens
+                                  </span>
+              </div>
+
+              <div id="balcaoCartList" class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                <p class="text-xs text-center py-6" style="color: var(--text-muted);">
+                  Toque em <strong>+ Adicionar</strong> nos itens ao lado.
+                </p>
+              </div>
+
+              <!-- Observations Field for Release -->
+              <div>
+                <label class="block text-xs font-semibold mb-1 ml-2" style="color: var(--text-muted);">
+                  📝 Observações da Liberação (opcional)
+                </label>
+                <textarea id="balcaoObsInput" rows="2" placeholder="Ex: Uso na obra Bloco B, tamanho G, troca por desgaste..."
+                  class="glass-textarea w-full px-3.5 py-2 text-xs resize-none"></textarea>
+              </div>
+            </div>
+
+            <button onclick="confirmRelease()" class="pill-btn pill-accent w-full py-3.5 text-sm font-extrabold">
+              ✅ Confirmar Liberação e Gerar Recibo
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: DEVOLVER ==================== -->
+      <section id="tab-devolver" class="tab-panel hidden space-y-4">
+        <div class="liquid-glass rounded-[1.85rem] p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold flex items-center gap-2 flex-wrap">
+                <span>↩️</span> Devolução de Ferramentas e EPIs
+                <span id="devolverHeaderPendingPill" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-mono font-extrabold return-notif-badge">
+                  0 pendentes
+                </span>
+              </h2>
+              <p class="text-xs" style="color: var(--text-muted);">
+                Leia o rosto para filtrar automaticamente ou busque pelo colaborador
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnToggleDevolverCam" onclick="toggleReader('devolver')"
+                class="pill-btn pill-accent px-3.5 py-1.5 text-xs">
+                📷 Ativar Leitor Facial
+              </button>
+              <button onclick="switchCameraLens('devolver')"
+                class="pill-btn pill-ghost px-3 py-1.5 text-xs">
+                🔄 Trocar Lente
+              </button>
+            </div>
+          </div>
+
+          <div id="devolverCamWrapper" class="hidden">
+            <div class="camera-stage">
+              <video id="devolverVideo" autoplay playsinline muted></video>
+              <canvas id="devolverOverlay"></canvas>
+              <div class="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+                <span id="devolverLensBadge" class="px-3 py-1 rounded-full text-[11px] font-bold bg-black/60 text-white backdrop-blur-md">
+                  Lente Traseira
+                </span>
+                <span id="devolverHudPill" class="px-3 py-1 rounded-full text-[11px] font-bold bg-cyan-500/80 text-white backdrop-blur-md">
+                  Aguardando rosto...
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div id="devolverCamError" class="hidden rounded-2xl p-3 text-xs bg-amber-500/20 border border-amber-400/40 text-amber-200"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <select id="devolverCollabFilter" onchange="renderOpenLoans()" class="pill-input px-4 py-2.5 text-xs font-semibold">
+              <option value="ALL">👥 Todos os Colaboradores com Itens</option>
+            </select>
+            <input id="devolverDeliveredByInput" type="text" placeholder="🤝 Entregue por (deixe vazio se for o próprio)"
+              class="pill-input px-4 py-2.5 text-xs" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold mb-1 ml-2" style="color: var(--text-muted);">
+              📝 Observações da Devolução (opcional)
+            </label>
+            <textarea id="devolverObsInput" rows="2" placeholder="Ex: Ferramenta limpa, cabo intacto, devolvido ao fim do turno..."
+              class="glass-textarea w-full px-3.5 py-2 text-xs resize-none"></textarea>
+          </div>
+        </div>
+
+        <div id="openLoansList" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== TAB 3: ESTOQUE ==================== -->
+      <section id="tab-estoque" class="tab-panel hidden space-y-4">
+        <div class="liquid-glass rounded-[1.85rem] p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold">📦 Controle de Estoque</h2>
+              <p class="text-xs" style="color: var(--text-muted);">
+                Materiais, EPIs e Ferramentas com fotos da câmera ou galeria
+              </p>
+            </div>
+            <button onclick="openItemModal()" class="pill-btn pill-accent px-4 py-2 text-xs font-bold">
+              ➕ Novo Item
+            </button>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="estoqueSearchInput" oninput="renderEstoqueGrid()" type="text" placeholder="🔍 Filtrar estoque..."
+              class="pill-input flex-1 px-4 py-2 text-xs" />
+            <div class="flex gap-1 overflow-x-auto">
+              <button onclick="setEstoqueCategory('Todos')" data-ecat="Todos" class="ecat-pill pill-btn pill-accent px-3 py-1.5 text-xs">Todos</button>
+              <button onclick="setEstoqueCategory('EPI')" data-ecat="EPI" class="ecat-pill pill-btn pill-ghost px-3 py-1.5 text-xs">EPIs</button>
+              <button onclick="setEstoqueCategory('Ferramenta')" data-ecat="Ferramenta" class="ecat-pill pill-btn pill-ghost px-3 py-1.5 text-xs">Ferramentas</button>
+              <button onclick="setEstoqueCategory('Material')" data-ecat="Material" class="ecat-pill pill-btn pill-ghost px-3 py-1.5 text-xs">Materiais</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="estoqueGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- ==================== TAB 4: PESSOAS ==================== -->
+      <section id="tab-pessoas" class="tab-panel hidden space-y-4">
+        <div class="liquid-glass rounded-[1.85rem] p-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold">👷 Colaboradores & Biometria Facial</h2>
+            <p class="text-xs" style="color: var(--text-muted);">
+              Cadastro facial automático 128D para liberação e devolução rápidas
+            </p>
+          </div>
+          <button onclick="openPersonModal()" class="pill-btn pill-accent px-4 py-2 text-xs font-bold">
+            ➕ Novo Colaborador
+          </button>
+        </div>
+
+        <div id="pessoasGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- ==================== TAB 5: GESTÃO ==================== -->
+      <section id="tab-gestao" class="tab-panel hidden space-y-4">
+        <!-- KPI Row -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="liquid-glass rounded-3xl p-3.5 text-center">
+            <div class="text-[11px] font-semibold" style="color: var(--text-muted);">Liberações (REC)</div>
+            <div id="kpiReleases" class="text-xl font-extrabold mt-0.5" style="color: var(--accent);">0</div>
+          </div>
+          <div class="liquid-glass rounded-3xl p-3.5 text-center">
+            <div class="text-[11px] font-semibold" style="color: var(--text-muted);">Devoluções (DEV)</div>
+            <div id="kpiReturns" class="text-xl font-extrabold mt-0.5 text-emerald-400">0</div>
+          </div>
+          <div class="liquid-glass rounded-3xl p-3.5 text-center">
+            <div class="text-[11px] font-semibold" style="color: var(--text-muted);">Em Posse</div>
+            <div id="kpiOpenLoans" class="text-xl font-extrabold mt-0.5 text-amber-400">0</div>
+          </div>
+          <div class="liquid-glass rounded-3xl p-3.5 text-center">
+            <div class="text-[11px] font-semibold" style="color: var(--text-muted);">Estoque Baixo</div>
+            <div id="kpiLowStock" class="text-xl font-extrabold mt-0.5 text-red-400">0</div>
+          </div>
+        </div>
+
+        <!-- Filters & Actions -->
+        <div class="liquid-glass rounded-[1.85rem] p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex gap-1.5">
+              <button onclick="setGestaoFilter('ALL')" data-gfilt="ALL" class="gfilt-pill pill-btn pill-accent px-3 py-1.5 text-xs">Todos</button>
+              <button onclick="setGestaoFilter('RELEASE')" data-gfilt="RELEASE" class="gfilt-pill pill-btn pill-ghost px-3 py-1.5 text-xs">Liberações</button>
+              <button onclick="setGestaoFilter('RETURN')" data-gfilt="RETURN" class="gfilt-pill pill-btn pill-ghost px-3 py-1.5 text-xs">Devoluções</button>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="exportReceiptsCSV()" class="pill-btn pill-ghost px-3 py-1.5 text-xs">📊 CSV</button>
+              <button onclick="clearAllHistory()" class="pill-btn px-3 py-1.5 text-xs bg-red-500/20 text-red-300 border border-red-500/35">🗑️ Limpar</button>
+            </div>
+          </div>
+          <input id="gestaoSearchInput" oninput="renderReceiptsHistory()" type="text"
+            placeholder="🔍 Buscar protocolo, colaborador, operador, item ou observação..."
+            class="pill-input w-full px-4 py-2 text-xs" />
+        </div>
+
+        <div id="receiptsHistoryList" class="space-y-3"></div>
+      </section>
+    </main>
+
+    <!-- Floating Pill Bottom Navigation -->
+    <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[96%] max-w-xl">
+      <div class="liquid-glass-strong rounded-full p-1.5 grid grid-cols-5 gap-1">
+        <button onclick="switchTab('balcao')" data-tab="balcao" class="nav-pill pill-btn pill-accent py-2 px-1 flex-col sm:flex-row text-[11px] sm:text-xs">
+          <span>🪪</span><span>Balcão</span>
+        </button>
+        <button onclick="switchTab('devolver')" data-tab="devolver" class="nav-pill pill-btn pill-ghost relative py-2 px-1 flex-col sm:flex-row text-[11px] sm:text-xs">
+          <span>↩️</span><span>Devolver</span>
+          <span id="devolverPendingBadge" class="hidden absolute -top-1.5 right-1.5 sm:static sm:ml-1 min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-mono font-extrabold flex items-center justify-center return-notif-badge" title="Itens pendentes de devolução">
+            0
+          </span>
+        </button>
+        <button onclick="switchTab('estoque')" data-tab="estoque" class="nav-pill pill-btn pill-ghost py-2 px-1 flex-col sm:flex-row text-[11px] sm:text-xs">
+          <span>📦</span><span>Estoque</span>
+        </button>
+        <button onclick="switchTab('pessoas')" data-tab="pessoas" class="nav-pill pill-btn pill-ghost py-2 px-1 flex-col sm:flex-row text-[11px] sm:text-xs">
+          <span>👷</span><span>Pessoas</span>
+        </button>
+        <button onclick="switchTab('gestao')" data-tab="gestao" class="nav-pill pill-btn pill-ghost py-2 px-1 flex-col sm:flex-row text-[11px] sm:text-xs">
+          <span>📑</span><span>Gestão</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ==================== MODAL: ITEM (ESTOQUE + CÂMERA AO VIVO + GALERIA) ==================== -->
+  <div id="itemModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto">
+    <div class="liquid-glass-strong w-full max-w-md rounded-[2rem] p-5 space-y-3.5 my-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="itemModalTitle" class="text-base font-extrabold">➕ Novo Item no Estoque</h3>
+        <button onclick="closeItemModal()" class="pill-btn pill-ghost w-8 h-8 text-xs">✕</button>
+      </div>
+
+      <input type="hidden" id="itemEditId" />
+
+      <!-- Photo Capture Section -->
+      <div class="space-y-2">
+        <div id="itemLiveCamBox" class="hidden space-y-2">
+          <div class="camera-stage" style="max-height: 220px;">
+            <video id="itemVideo" autoplay playsinline muted></video>
+          </div>
+          <div class="flex gap-2 justify-center">
+            <button type="button" onclick="captureItemLivePhoto()" class="pill-btn pill-accent px-4 py-2 text-xs">
+              📸 Capturar Foto
+            </button>
+            <button type="button" onclick="switchCameraLens('item')" class="pill-btn pill-ghost px-3 py-2 text-xs">
+              🔄 Lente
+            </button>
+            <button type="button" onclick="stopItemLiveCamera()" class="pill-btn pill-ghost px-3 py-2 text-xs">
+              Cancelar
+            </button>
+          </div>
+        </div>
+
+        <div id="itemPhotoPreviewBox" class="flex items-center gap-3 liquid-glass rounded-2xl p-3">
+          <img id="itemPhotoPreview" src="" alt="" class="w-16 h-16 rounded-2xl object-cover hidden border border-white/20" />
+          <div id="itemPhotoEmpty" class="w-16 h-16 rounded-2xl flex items-center justify-center text-2xl" style="background: var(--input-bg);">
+            📦
+          </div>
+          <div class="flex-1 space-y-1.5">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="startItemLiveCamera()" class="pill-btn pill-accent px-3 py-1.5 text-[11px]">
+                📷 Câmera Ao Vivo
+              </button>
+              <label class="pill-btn pill-ghost px-3 py-1.5 text-[11px] cursor-pointer">
+                📸 Câmera Nativa
+                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleItemFileUpload(event)" />
+              </label>
+              <label class="pill-btn pill-ghost px-3 py-1.5 text-[11px] cursor-pointer">
+                🖼️ Galeria
+                <input type="file" accept="image/*" class="hidden" onchange="handleItemFileUpload(event)" />
+              </label>
+            </div>
+            <button id="btnRemoveItemPhoto" type="button" onclick="clearItemPhoto()" class="hidden text-[11px] text-red-400 font-semibold">
+              Remover imagem
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Nome do Material / EPI / Ferramenta</label>
+          <input id="itemNameInput" type="text" placeholder="Ex: Capacete de Segurança Classe B" class="pill-input w-full px-4 py-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Categoria</label>
+          <select id="itemCategoryInput" class="pill-input w-full px-3.5 py-2.5 text-xs font-semibold">
+            <option value="EPI">EPI</option>
+            <option value="Ferramenta">Ferramenta</option>
+            <option value="Material">Material</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Código / CA</label>
+          <input id="itemCodeInput" type="text" placeholder="Ex: CA-31469" class="pill-input w-full px-4 py-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Quantidade em Estoque</label>
+          <input id="itemQtyInput" type="number" min="0" value="10" class="pill-input w-full px-4 py-2.5 text-xs font-bold" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Unidade</label>
+          <input id="itemUnitInput" type="text" value="un" placeholder="un, par, cx, m" class="pill-input w-full px-4 py-2.5 text-xs" />
+        </div>
+      </div>
+
+      <button onclick="saveInventoryItem()" class="pill-btn pill-accent w-full py-3 text-xs font-extrabold">
+        💾 Salvar Item no Estoque
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PESSOA (CADASTRO FACIAL) ==================== -->
+  <div id="personModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto">
+    <div class="liquid-glass-strong w-full max-w-md rounded-[2rem] p-5 space-y-3.5 my-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="personModalTitle" class="text-base font-extrabold">👷 Cadastro Biométrico</h3>
+        <button onclick="closePersonModal()" class="pill-btn pill-ghost w-8 h-8 text-xs">✕</button>
+      </div>
+
+      <input type="hidden" id="personEditId" />
+
+      <div class="camera-stage" style="max-height: 240px;">
+        <video id="personVideo" autoplay playsinline muted></video>
+        <canvas id="personOverlay"></canvas>
+        <img id="personCapturedPreview" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover" />
+        <div class="absolute top-2.5 left-2.5 right-2.5 flex justify-between pointer-events-none">
+          <span id="personLensBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-black/65 text-white">Câmera Frontal</span>
+          <span id="personFaceHudStatus" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/85 text-white">Posicione o rosto</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5 justify-center">
+        <button type="button" onclick="capturePersonFaceNow()" class="pill-btn pill-accent px-3.5 py-1.5 text-xs">
+          📸 Capturar Rosto Agora
+        </button>
+        <button type="button" onclick="switchCameraLens('person')" class="pill-btn pill-ghost px-3 py-1.5 text-xs">
+          🔄 Trocar Lente
+        </button>
+        <label class="pill-btn pill-ghost px-3 py-1.5 text-xs cursor-pointer">
+          🖼️ Foto / Câmera Nativa
+          <input type="file" accept="image/*" capture="user" class="hidden" onchange="handlePersonFileUpload(event)" />
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Nome Completo</label>
+          <input id="personNameInput" type="text" placeholder="Ex: Carlos Eduardo Silva" class="pill-input w-full px-4 py-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Função / Cargo</label>
+          <input id="personRoleInput" type="text" placeholder="Ex: Eletricista / Pedreiro" class="pill-input w-full px-4 py-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Matrícula / Setor</label>
+          <input id="personBadgeInput" type="text" placeholder="Ex: MAT-1042" class="pill-input w-full px-4 py-2.5 text-xs" />
+        </div>
+      </div>
+
+      <button onclick="saveCollaborator()" class="pill-btn pill-accent w-full py-3 text-xs font-extrabold">
+        💾 Salvar Colaborador e Biometria
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RECEIPT (EXACT PRINT & PNG 2X) ==================== -->
+  <div id="receiptModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto">
+    <div class="w-full max-w-md space-y-3 my-auto">
+      <!-- Exact Visual Receipt Card -->
+      <div id="receiptPrintArea" class="rounded-[1.75rem] overflow-hidden bg-white text-slate-900 shadow-2xl border border-slate-200">
+        <div id="receiptHeaderBanner" class="p-5 text-white" style="background: linear-gradient(135deg, #06b6d4, #2563eb);">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-[10px] uppercase tracking-widest font-bold opacity-85">BioStock Pro AI • Comprovante Digital</div>
+              <h3 id="recTitle" class="text-lg font-extrabold mt-0.5">COMPROVANTE DE LIBERAÇÃO</h3>
+            </div>
+            <span id="recProtocolPill" class="px-3 py-1 rounded-full text-xs font-mono font-extrabold bg-white/20 backdrop-blur-sm border border-white/30">
+              REC-0001
+            </span>
+          </div>
+        </div>
+
+        <div class="p-5 space-y-3.5 text-xs">
+          <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200/80">
+            <div>
+              <span class="text-[10px] uppercase font-bold text-slate-400 block">Data / Hora</span>
+              <span id="recDate" class="font-semibold text-slate-800">--/--/----</span>
+            </div>
+            <div>
+              <span class="text-[10px] uppercase font-bold text-slate-400 block">Operador Responsável</span>
+              <span id="recOperator" class="font-semibold text-slate-800">Admin</span>
+            </div>
+            <div class="col-span-2 pt-1 border-t border-slate-200/70">
+              <span class="text-[10px] uppercase font-bold text-slate-400 block">Colaborador</span>
+              <span id="recCollab" class="font-extrabold text-sm text-slate-900">Nome do Colaborador</span>
+              <span id="recCollabSub" class="text-[11px] text-slate-500 block">Cargo • Matrícula</span>
+            </div>
+            <div id="recDeliveredByRow" class="hidden col-span-2 pt-1 border-t border-slate-200/70">
+              <span class="text-[10px] uppercase font-bold text-slate-400 block">Entregue por</span>
+              <span id="recDeliveredBy" class="font-bold text-slate-800"></span>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-[10px] uppercase font-bold text-slate-400 mb-1.5">Itens Registrados</div>
+            <div id="recItemsList" class="divide-y divide-slate-200 border border-slate-200 rounded-2xl overflow-hidden"></div>
+          </div>
+
+          <div id="recObsBox" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3">
+            <span class="text-[10px] uppercase font-bold text-amber-700 block">Observações</span>
+            <p id="recObsText" class="text-xs text-slate-800 mt-0.5 whitespace-pre-wrap"></p>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 text-[11px] text-slate-500">
+            <span id="recBiometricTag" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
+              ✅ Validado no Sistema
+            </span>
+            <span class="font-mono text-[10px]">BioStock v5.6</span>
+          </div>
+
+          <div class="pt-5 text-center">
+            <div class="border-t border-slate-400 w-3/4 mx-auto pt-1 text-[10px] text-slate-500 font-semibold">
+              Assinatura / Confirmação Digital
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Receipt Action Pills -->
+      <div class="liquid-glass-strong rounded-full p-2 flex items-center justify-between gap-2">
+        <button onclick="downloadReceiptPNG()" class="pill-btn pill-accent flex-1 py-2.5 text-xs">
+          🖼️ Salvar Imagem (PNG)
+        </button>
+        <button onclick="window.print()" class="pill-btn pill-ghost flex-1 py-2.5 text-xs">
+          🖨️ Imprimir / PDF
+        </button>
+        <button onclick="closeReceiptModal()" class="pill-btn pill-ghost px-4 py-2.5 text-xs">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SIMULTANEOUS SESSIONS (UP TO 10) ==================== -->
+  <div id="sessionsModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-3">
+    <div class="liquid-glass-strong w-full max-w-md rounded-[2rem] p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold">👥 Sessões Simultâneas</h3>
+          <p class="text-xs" style="color: var(--text-muted);">Limite de até 10 operadores conectados ao mesmo tempo</p>
+        </div>
+        <button onclick="closeSessionsModal()" class="pill-btn pill-ghost w-8 h-8 text-xs">✕</button>
+      </div>
+
+      <div class="flex items-center justify-between liquid-glass rounded-full px-4 py-2 text-xs">
+        <span>Capacidade Ocupada</span>
+        <span id="modalSessionsBadge" class="font-mono font-extrabold" style="color: var(--accent);">1 / 10</span>
+      </div>
+
+      <div id="activeSessionsList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+
+      <div class="flex gap-2">
+        <button onclick="switchToLoginScreenForNewUser()" class="pill-btn pill-accent flex-1 py-2.5 text-xs">
+          ➕ Conectar Outro Operador
+        </button>
+        <button onclick="closeSessionsModal()" class="pill-btn pill-ghost px-4 py-2.5 text-xs">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: QUICK THEME & BACKGROUND COLORS ==================== -->
+  <div id="colorModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-md flex items-center justify-center p-3">
+    <div class="liquid-glass-strong w-full max-w-md rounded-[2rem] p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold">🎨 Cores do App & Fundo</h3>
+        <button onclick="closeColorDrawer()" class="pill-btn pill-ghost w-8 h-8 text-xs">✕</button>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold mb-2" style="color: var(--text-muted);">Cor de Fundo do Aplicativo</label>
+        <div id="bgPresetsGrid" class="grid grid-cols-3 gap-2"></div>
+        <div class="mt-2.5 flex items-center justify-between liquid-glass rounded-full px-3.5 py-2 text-xs">
+          <span>Cor de Fundo Personalizada</span>
+          <input id="customBgColorPicker" type="color" onchange="applyCustomBgColor(this.value)" class="w-8 h-6 rounded-full cursor-pointer bg-transparent border-0" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold mb-2" style="color: var(--text-muted);">Cor de Destaque (Botões e Vidro)</label>
+        <div id="accentPresetsGrid" class="grid grid-cols-5 gap-2"></div>
+        <div class="mt-2.5 flex items-center justify-between liquid-glass rounded-full px-3.5 py-2 text-xs">
+          <span>Cor de Destaque Livre</span>
+          <input id="customAccentColorPicker" type="color" onchange="applyCustomAccentColor(this.value)" class="w-8 h-6 rounded-full cursor-pointer bg-transparent border-0" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SETTINGS (FULL CONFIG) ==================== -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto">
+    <div class="liquid-glass-strong w-full max-w-lg rounded-[2rem] p-5 space-y-4 my-auto max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold">⚙️ Configurações do BioStock Pro AI</h3>
+        <button onclick="closeSettingsModal()" class="pill-btn pill-ghost w-8 h-8 text-xs">✕</button>
+      </div>
+
+      <!-- 1. Camera & Facial AI Diagnostics -->
+      <div class="liquid-glass rounded-3xl p-4 space-y-3">
+        <h4 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--accent);">📷 Câmera & Reconhecimento Facial</h4>
+
+        <div class="flex items-center justify-between text-xs">
+          <span>Lente Padrão do Leitor</span>
+          <select id="cfgDefaultLens" onchange="saveSettingsFromUI()" class="pill-input px-3 py-1.5 text-xs font-semibold">
+            <option value="environment">Câmera Traseira</option>
+            <option value="user">Câmera Frontal</option>
+
