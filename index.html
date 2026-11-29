@@ -3969,6 +3969,12 @@ function bioRestoreOperatorPasswords(localPayload, remotePayload) {
     return clean;
   })});
 }
+function bioComparableCloudPayload(payload) {
+  const clean=bioNormalizePayload(payload);
+  clean.users=clean.users.map(u=>{const x=JSON.parse(JSON.stringify(u));delete x.password;return x;});
+  const stable=value=>Array.isArray(value)?value.map(stable):value&&typeof value==='object'?Object.keys(value).sort().reduce((o,k)=>(o[k]=stable(value[k]),o),{}):value;
+  return JSON.stringify(stable(clean));
+}
 function bioReadCloudDoc(refOverride) {
   const ref=refOverride||BIOSTOCK_SYNC.ref;
   if(!ref) return Promise.reject(new Error('A referência da conta Firebase não está disponível.'));
@@ -4123,8 +4129,25 @@ async function bioResolveAccount(user, generation) {
   BIOSTOCK_SYNC.busy=false;
   if(remote && (!remote.payload || Number(remote.schemaVersion)!==1 || !Number.isInteger(Number(remote.revision)) || Number(remote.revision)<1)) { bioGateAuth('O documento da nuvem não tem um formato suportado. Não foi alterado.'); return; }
   if(remote && cache && cache.dirty) {
-    if(Number(cache.revision)===Number(remote.revision)) { try { bioApplyPayload(cache.payload); BIOSTOCK_SYNC.cache=cache; await bioCommitLocal(Number(remote.revision)); if(!isCurrent())return; bioAuthSession(); } catch(e) { if(!isCurrent())return; bioGateChoice('Conflito de sincronização',bioSafeError(e),[{label:'Usar a versão da nuvem',run:async()=>bioSelectRemote(await readAccountCloud(),cache,false)},{label:'Tentar manter este dispositivo',danger:true,run:async()=>{const now=await readAccountCloud();if(!now)throw new Error('A nuvem mudou novamente. Entre de novo para resolver.');await bioSelectLocal(cache.payload,Number(now.revision),false,false);}}]); } return; }
-    bioGateChoice('Conflito entre dispositivos','Há alterações neste dispositivo e uma versão diferente na nuvem. Nada será substituído até você escolher.',[
+    // Revision differences alone are not a data conflict: a prior identical write or
+    // device-only credentials can advance metadata without changing the stock payload.
+    // Only this exact normalized payload equality is auto-resolved; unequal data still
+    // follows the explicit-choice path below.
+    try {
+      if(bioComparableCloudPayload(cache.payload)===bioComparableCloudPayload(remote.payload)) {
+        bioApplyPayload(bioRestoreOperatorPasswords(cache.payload,remote.payload));
+        BIOSTOCK_SYNC.cache={payload:bioLocalPayloadFromState(),revision:Number(remote.revision),dirty:false,schemaVersion:1};
+        await bioSaveLocalCache();
+        if(!isCurrent())return;
+        bioAuthSession();
+        return;
+      }
+    } catch(e) {
+      if(!isCurrent())return;
+      bioGateAuth('Não foi possível comparar as cópias locais e da nuvem com segurança: '+bioSafeError(e));
+      return;
+    }
+    bioGateChoice('Conflito entre dispositivos','Os dados locais e os dados da nuvem são diferentes. Nada será substituído até você escolher explicitamente qual versão manter.',[
       {label:'Usar a versão da nuvem',run:async()=>bioSelectRemote(await readAccountCloud(),cache,false)},
       {label:'Manter este dispositivo e substituir a nuvem',danger:true,run:async()=>{const now=await readAccountCloud();if(!now)throw new Error('A nuvem mudou novamente. Atualize a tela para decidir de novo.');await bioSelectLocal(cache.payload,Number(now.revision),false,false);}}
     ],'Conta: '+user.email); return;
