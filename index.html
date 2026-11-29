@@ -804,7 +804,7 @@
           <p class="text-[10px] mt-1 ml-2" style="color: var(--text-muted);">Separado do Código / CA; ler apenas preenche o campo, sem movimentar estoque.</p>
         </div>
         <div>
-          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Quantidade em Estoque</label>
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Quantidade total em Estoque</label>
           <input id="itemQtyInput" type="number" min="0" value="10" class="pill-input w-full px-4 py-2.5 text-xs font-bold" />
         </div>
         <div>
@@ -814,7 +814,18 @@
         <div class="sm:col-span-2">
           <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Depósito do saldo inicial / ajuste de quantidade</label>
           <select id="itemQtyWarehouseInput" class="pill-input w-full px-3 py-2.5 text-xs"></select>
-          <p class="text-[10px] mt-1 ml-2" style="color:var(--text-muted);">Ao reduzir o total, a redução sai deste depósito; precisa haver saldo suficiente.</p>
+          <p class="text-[10px] mt-1 ml-2" style="color:var(--text-muted);">Alterações no total entram ou saem deste depósito. Apenas selecioná-lo não transfere saldo; use a opção de transferência abaixo.</p>
+        </div>
+        <div id="itemTransferBox" class="hidden sm:col-span-2 space-y-2">
+          <p class="text-xs font-bold">↔️ Transferir saldo entre depósitos (opcional)</p>
+          <p class="text-[10px]" style="color:var(--text-muted);">Informe origem, destino e quantidade. A transferência não altera o total; salve alterações do total separadamente. Deixe a quantidade vazia para não transferir.</p>
+          <label class="block text-[11px] font-semibold">Origem</label>
+          <select id="itemTransferFrom" onchange="updateItemTransferHelp()" class="pill-input w-full px-3 py-2.5 text-xs"></select>
+          <label class="block text-[11px] font-semibold">Destino</label>
+          <select id="itemTransferTo" onchange="updateItemTransferHelp()" class="pill-input w-full px-3 py-2.5 text-xs"></select>
+          <label class="block text-[11px] font-semibold">Quantidade a transferir</label>
+          <input id="itemTransferQty" type="number" min="0" step="any" placeholder="Sem transferência" class="pill-input w-full px-4 py-2.5 text-xs" />
+          <p id="itemTransferHelp" class="text-[10px]" style="color:var(--text-muted);"></p>
         </div>
         <div>
           <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Estoque mínimo para reposição</label>
@@ -2641,6 +2652,21 @@
     }
     function renderItemSupplierSelect(selected) {const el=document.getElementById('itemSupplierInput');if(!el)return;el.innerHTML='<option value="">Sem fornecedor vinculado</option>'+(state.suppliers||[]).map(v=>`<option value="${escapeHtml(v.id)}">${escapeHtml(v.name)}</option>`).join('');el.value=selected||'';}
     function renderItemWarehouseSelect(selected) {const el=document.getElementById('itemQtyWarehouseInput');if(!el)return;const locations=state.warehouses&&state.warehouses.length?state.warehouses:['Depósito Principal'];el.innerHTML=locations.map(w=>`<option value="${escapeHtml(w)}">${escapeHtml(w)}</option>`).join('');el.value=locations.includes(selected)?selected:locations[0];}
+    function setupItemTransfer(item) {
+      const box=document.getElementById('itemTransferBox');
+      if(!item){box.classList.add('hidden');document.getElementById('itemTransferQty').value='';return;}
+      box.classList.remove('hidden');document.getElementById('itemTransferQty').value='';
+      const options='<option value="">Selecione um depósito</option>'+(state.warehouses||['Depósito Principal']).map(w=>`<option value="${escapeHtml(w)}">${escapeHtml(w)}</option>`).join('');
+      for(const id of ['itemTransferFrom','itemTransferTo']){const el=document.getElementById(id);el.innerHTML=options;el.value='';}
+      updateItemTransferHelp();
+    }
+    function updateItemTransferHelp() {
+      const item=state.items.find(i=>i.id===document.getElementById('itemEditId').value), help=document.getElementById('itemTransferHelp');
+      if(!item||!help)return;
+      const snapshot=JSON.parse(JSON.stringify(item)), stock=normalizeWarehouseStock(snapshot);
+      const from=document.getElementById('itemTransferFrom').value,to=document.getElementById('itemTransferTo').value;
+      help.textContent=(from?`Saldo na origem: ${Number(stock[from]||0)}. `:'')+(to?`Saldo no destino: ${Number(stock[to]||0)}. `:'')+'A transferência preserva o total.';
+    }
     function renderItemAttachments() {const box=document.getElementById('itemAttachmentsList');if(!box)return;box.innerHTML=(state.tempItemAttachments||[]).map((a,i)=>{const data=String(a.data||''),safe=/^data:(application\/pdf|image\/(png|jpeg|gif|webp));base64,/i.test(data)?data:'#';return `<div class="flex justify-between gap-2"><a class="underline truncate" href="${safe}" target="_blank" rel="noopener">📎 ${escapeHtml(a.name||'Documento')}</a><button type="button" onclick="removeItemAttachment(${i})" class="text-red-300">Remover</button></div>`;}).join('')||'<span class="opacity-60">Nenhum documento anexado.</span>';}
     function removeItemAttachment(i){state.tempItemAttachments.splice(i,1);renderItemAttachments();}
     function handleItemAttachmentsUpload(event) {
@@ -2761,6 +2787,7 @@
         state.tempItemAttachments = []; state.tempItemPhoto = '';
         renderItemSupplierSelect(''); renderItemWarehouseSelect((state.warehouses||['Depósito Principal'])[0]); renderItemAttachments();
       }
+      setupItemTransfer(editId ? state.items.find(i=>i.id===editId) : null);
       refreshItemPhotoPreview();
       document.getElementById('itemModal').classList.remove('hidden');
     }
@@ -2859,11 +2886,35 @@
       }
       const idx=editId?state.items.findIndex(i=>i.id===editId):-1;
       const candidateItems=JSON.parse(JSON.stringify(state.items));
-      if(editId){if(idx<0){showToast('Item não encontrado; nenhuma alteração foi salva.');return;}const prior=candidateItems[idx];if(!setItemTotalStock(prior,payload.qty,document.getElementById('itemQtyWarehouseInput').value)){showToast('Saldo insuficiente no depósito selecionado para reduzir a quantidade; nenhum dado foi alterado.');return;}payload.stockByWarehouse={...prior.stockByWarehouse};candidateItems[idx]={...prior,...payload};}
-      else {const byWh={};byWh[document.getElementById('itemQtyWarehouseInput').value||'Depósito Principal']=payload.qty;candidateItems.unshift({id:'itm-'+Date.now(),...payload,stockByWarehouse:byWh});}
-      const candidatePayload=bioPayloadFromState();candidatePayload.items=candidateItems;const serializedBytes=new TextEncoder().encode(JSON.stringify(candidatePayload)).length;
+      const warehouses=state.warehouses&&state.warehouses.length?state.warehouses:['Depósito Principal'];
+      const adjustmentWarehouse=document.getElementById('itemQtyWarehouseInput').value;
+      if(!warehouses.includes(adjustmentWarehouse)){showToast('Selecione um depósito válido; nenhum dado foi alterado.');return;}
+      const candidateTransfers=JSON.parse(JSON.stringify(state.transfers||[]));
+      if(editId){
+        if(idx<0){showToast('Item não encontrado; nenhuma alteração foi salva.');return;}
+        const prior=candidateItems[idx], original=prior.stockByWarehouse;
+        if(original&&Object.keys(original).length){
+          const values=Object.values(original);
+          if(values.some(n=>!Number.isFinite(Number(n))||Number(n)<0)||Math.abs(values.reduce((s,n)=>s+Number(n),0)-Number(prior.qty||0))>1e-9){showToast('O total e os saldos do item não conferem. Nenhum dado foi alterado; faça um backup antes de corrigir.');return;}
+        }
+        if(!setItemTotalStock(prior,payload.qty,adjustmentWarehouse)){showToast('Saldo insuficiente no depósito selecionado para reduzir a quantidade; nenhum dado foi alterado.');return;}
+        const raw=document.getElementById('itemTransferQty').value.trim();
+        if(raw!==''){
+          const n=Number(raw),from=document.getElementById('itemTransferFrom').value,to=document.getElementById('itemTransferTo').value;
+          if(payload.qty!==Number(state.items[idx].qty||0)){showToast('Salve a alteração do total separadamente da transferência; nenhum dado foi alterado.');return;}
+          if(!Number.isFinite(n)||n<=0){showToast('Informe uma quantidade de transferência maior que zero ou deixe o campo vazio.');return;}
+          if(!warehouses.includes(from)||!warehouses.includes(to)||from===to){showToast('Escolha depósitos de origem e destino diferentes.');return;}
+          const stock=prior.stockByWarehouse;
+          if(n>Number(stock[from]||0)){showToast('Saldo insuficiente na origem; nenhum dado foi alterado.');return;}
+          stock[from]=Number(stock[from]||0)-n;stock[to]=Number(stock[to]||0)+n;
+          candidateTransfers.unshift({id:'TR-'+Date.now(),itemId:prior.id,itemName:payload.name,qty:n,unit:payload.unit,from,to,date:new Date().toISOString()});
+        }
+        payload.stockByWarehouse={...prior.stockByWarehouse};candidateItems[idx]={...prior,...payload};
+      } else {const byWh={};byWh[adjustmentWarehouse]=payload.qty;candidateItems.unshift({id:'itm-'+Date.now(),...payload,stockByWarehouse:byWh});}
+      const candidatePayload=bioPayloadFromState();candidatePayload.items=candidateItems;candidatePayload.transfers=candidateTransfers;const serializedBytes=new TextEncoder().encode(JSON.stringify(candidatePayload)).length;
       if(serializedBytes>700000){showToast('O cadastro passaria do limite seguro para sincronizar (700 KB). Reduza anexos/fotos; item e estoque não foram alterados.');return;}
       state.items=candidateItems;
+      state.transfers=candidateTransfers;
       persistAll();
       closeItemModal();
       renderAll();
