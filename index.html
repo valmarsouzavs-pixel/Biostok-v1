@@ -3873,6 +3873,33 @@ function bioLegacyBackup() {
     return backupKey;
   } catch(e) { throw new Error('Não foi possível criar uma cópia local de segurança. Libere espaço antes de continuar.'); }
 }
+function bioLegacyMatchesAccountCache(cache) {
+  if(!cache || !cache.payload || typeof cache.payload!=='object') return false;
+  try {
+    const fields={users:STORAGE_KEYS.USERS,items:STORAGE_KEYS.ITEMS,people:STORAGE_KEYS.PEOPLE,loans:STORAGE_KEYS.LOANS,receipts:STORAGE_KEYS.RECEIPTS,settings:STORAGE_KEYS.SETTINGS,warehouses:STORAGE_KEYS.WAREHOUSES,suppliers:STORAGE_KEYS.SUPPLIERS,transfers:STORAGE_KEYS.TRANSFERS};
+    // Preserve every field including device-local passwords: only exact data equivalence
+    // may bypass the migration prompt. Missing/malformed keys fail closed.
+    if(Object.keys(cache.payload).some(k=>k!=='activeTab' && !Object.prototype.hasOwnProperty.call(fields,k))) return false;
+    const stable=v=>Array.isArray(v)?['array',v.map(stable)]:v!==null && typeof v==='object'?['object',Object.keys(v).sort().map(k=>[k,stable(v[k])])]:['value',v];
+    const local={};
+    for(const name of Object.keys(fields)) {
+      const raw=localStorage.getItem(fields[name]);
+      if(raw===null || !Object.prototype.hasOwnProperty.call(cache.payload,name)) return false;
+      local[name]=JSON.parse(raw);
+    }
+    if(!Array.isArray(local.items) || !Array.isArray(local.warehouses) || !local.warehouses.length) return false;
+    // loadInitialData fills this derived field in memory but may leave its older
+    // on-disk item unchanged. Mirror that addition without deleting any field.
+    local.items=local.items.map(item=>{
+      if(!item || typeof item!=='object' || Array.isArray(item)) throw new Error('Invalid item');
+      const copy=Object.assign({},item);
+      if(!copy.stockByWarehouse || typeof copy.stockByWarehouse!=='object') copy.stockByWarehouse={[local.warehouses[0]]:Number(copy.qty||0)};
+      return copy;
+    });
+    for(const name of Object.keys(fields)) if(JSON.stringify(stable(local[name]))!==JSON.stringify(stable(cache.payload[name]))) return false;
+    return true;
+  } catch(e) { return false; }
+}
 function bioClearAppStorage() { Object.keys(STORAGE_KEYS).forEach(k=>{ try{localStorage.removeItem(STORAGE_KEYS[k]);}catch(e){} }); try{sessionStorage.removeItem(STORAGE_KEYS.TAB_SESSION);}catch(e){} }
 function bioPayloadFromState() {
   return {
@@ -4152,7 +4179,7 @@ async function bioResolveAccount(user, generation) {
       {label:'Manter este dispositivo e substituir a nuvem',danger:true,run:async()=>{const now=await readAccountCloud();if(!now)throw new Error('A nuvem mudou novamente. Atualize a tela para decidir de novo.');await bioSelectLocal(cache.payload,Number(now.revision),false,false);}}
     ],'Conta: '+user.email); return;
   }
-  if(remote && cache && !cache.dirty && hasLegacy) {
+  if(remote && cache && !cache.dirty && hasLegacy && !bioLegacyMatchesAccountCache(cache)) {
     bioGateChoice('Dados locais ainda encontrados','A conta tem dados na nuvem e neste dispositivo também há dados locais não associados à cópia da conta. Nada será sobrescrito sem sua escolha; faça uma cópia de segurança local primeiro.',[
       {label:'Usar os dados da nuvem; guardar os dados locais neste dispositivo',run:async()=>bioSelectRemote(await readAccountCloud(),cache,true)},
       {label:'Importar os dados locais e substituir a nuvem',danger:true,run:async()=>bioSelectLocal(null,Number((await readAccountCloud()).revision),true,true)}
