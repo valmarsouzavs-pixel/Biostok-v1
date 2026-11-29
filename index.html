@@ -994,6 +994,14 @@
         <button onclick="closeSettingsModal()" class="pill-btn pill-ghost w-8 h-8 text-xs">✕</button>
       </div>
 
+      <!-- Conta e sincronização ficam nas Configurações para não cobrir os controles do app. -->
+      <div class="liquid-glass rounded-3xl p-4 space-y-3">
+        <h4 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--accent);">☁️ Conta e sincronização</h4>
+        <div id="bioAccountEmail" class="text-xs break-all" style="color: var(--text-muted);">Conta Firebase</div>
+        <div id="bioSyncStatus" class="text-xs" role="status" aria-live="polite">Conectando…</div>
+        <button id="bioAccountSignOut" type="button" onclick="bioSignOutAccount()" class="pill-btn w-full py-2 text-xs bg-red-500/20 text-red-300 border border-red-500/35 hover:bg-red-500/30">Sair desta conta</button>
+      </div>
+
       <!-- 1. Camera & Facial AI Diagnostics -->
       <div class="liquid-glass rounded-3xl p-4 space-y-3">
         <h4 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--accent);">📷 Câmera & Reconhecimento Facial</h4>
@@ -3471,16 +3479,23 @@ function bioAuthSession() {
   bioSetStatus('Conectado · '+BIOSTOCK_SYNC.user.email,false);
 }
 function bioInstallAccountControl() {
-  const existing=document.getElementById('bioAccountControl');
-  if(existing) { const email=document.getElementById('bioAccountEmail'); if(email)email.textContent=BIOSTOCK_SYNC.user.email||'Conta Firebase'; const status=document.getElementById('bioSyncStatus'); if(status){BIOSTOCK_SYNC.status=status;status.textContent='Conectado';} return; }
-  const shell=document.getElementById('appShell'); if(!shell)return;
-  const box=document.createElement('div'); box.id='bioAccountControl';
-  box.style.cssText='position:fixed;right:10px;top:10px;z-index:99000;display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:12px;background:rgba(15,23,42,.93);border:1px solid #475569;color:#e2e8f0;font:11px system-ui;max-width:calc(100vw - 20px)';
-  const label=document.createElement('span'); label.id='bioAccountEmail'; label.textContent=BIOSTOCK_SYNC.user.email||'Conta Firebase'; label.style.cssText='max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-  const sync=document.createElement('span'); sync.id='bioSyncStatus'; sync.textContent='Sincronizado'; BIOSTOCK_SYNC.status=sync;
-  const button=document.createElement('button'); button.type='button'; button.textContent='Sair'; button.style.cssText='background:#9f1239;border:0;border-radius:8px;padding:6px 9px;color:white;font-weight:700';
-  button.onclick=async()=>{ button.disabled=true; try{ await bioSaveLocalCache(); await BIOSTOCK_SYNC.auth.signOut(); }catch(e){button.disabled=false;alert(bioSafeError(e));} };
-  box.append(label,sync,button); shell.appendChild(box);
+  const email=document.getElementById('bioAccountEmail');
+  const status=document.getElementById('bioSyncStatus');
+  if(email) email.textContent=BIOSTOCK_SYNC.user && BIOSTOCK_SYNC.user.email || 'Conta Firebase';
+  if(status) { BIOSTOCK_SYNC.status=status; status.textContent=BIOSTOCK_SYNC.lastMessage||'Conectado'; }
+  const button=document.getElementById('bioAccountSignOut');
+  if(button) button.disabled=false;
+}
+async function bioSignOutAccount() {
+  const button=document.getElementById('bioAccountSignOut');
+  if(button) button.disabled=true;
+  try {
+    await bioSaveLocalCache();
+    await BIOSTOCK_SYNC.auth.signOut();
+  } catch(e) {
+    if(button) button.disabled=false;
+    alert(bioSafeError(e));
+  }
 }
 function bioRestoreOperatorPasswords(localPayload, remotePayload) {
   const passwords={};
