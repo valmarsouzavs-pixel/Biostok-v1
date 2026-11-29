@@ -492,8 +492,9 @@
               </div>
             </div>
 
-            <input id="balcaoSearchInput" oninput="renderBalcaoCatalog()" type="text" placeholder="🔍 Buscar item por nome ou código..."
-              class="pill-input w-full px-4 py-2 text-xs" />
+            <div class="flex gap-2"><input id="balcaoSearchInput" oninput="renderBalcaoCatalog()" type="text" placeholder="🔍 Buscar item por nome, código ou barras..."
+              class="pill-input flex-1 min-w-0 px-4 py-2 text-xs" /><button type="button" onclick="startBarcodeScan('balcao')" class="pill-btn pill-ghost px-3 py-2 text-xs">📷 Ler código</button></div>
+            <select id="balcaoWarehouseSelect" onchange="renderBalcaoCatalog();renderBalcaoCart()" class="pill-input w-full px-3 py-2 text-xs" aria-label="Depósito para retirada"></select>
 
             <div id="balcaoCatalogList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
           </div>
@@ -621,6 +622,14 @@
               <button onclick="setEstoqueCategory('Material')" data-ecat="Material" class="ecat-pill pill-btn pill-ghost px-3 py-1.5 text-xs">Materiais</button>
             </div>
           </div>
+          <div class="flex flex-wrap gap-2 items-center">
+            <select id="warehouseFilter" onchange="state.activeWarehouse=this.value;renderEstoqueGrid()" class="pill-input px-3 py-2 text-xs" aria-label="Filtrar depósito"></select>
+            <button onclick="addWarehouse()" class="pill-btn pill-ghost px-3 py-2 text-xs">🏬 Novo depósito</button>
+            <button onclick="transferStock()" class="pill-btn pill-ghost px-3 py-2 text-xs">↔️ Transferir</button>
+            <button onclick="manageSuppliers()" class="pill-btn pill-ghost px-3 py-2 text-xs">🏭 Fornecedores</button>
+            <button onclick="showReorderSuggestions()" class="pill-btn pill-ghost px-3 py-2 text-xs">🛒 Sugestão de reposição</button>
+          </div>
+          <div id="inventoryAlerts" class="space-y-2"></div>
         </div>
 
         <div id="estoqueGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
@@ -800,6 +809,35 @@
         <div>
           <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Unidade</label>
           <input id="itemUnitInput" type="text" value="un" placeholder="un, par, cx, m" class="pill-input w-full px-4 py-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Estoque mínimo para reposição</label>
+          <input id="itemMinStockInput" type="number" min="0" placeholder="Usar limite geral" class="pill-input w-full px-4 py-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Custo unitário (R$)</label>
+          <input id="itemCostInput" type="number" min="0" step="0.01" placeholder="0,00" class="pill-input w-full px-4 py-2.5 text-xs" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Fornecedor</label>
+          <select id="itemSupplierInput" class="pill-input w-full px-3 py-2.5 text-xs"></select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Data da última compra</label>
+          <input id="itemLastPurchaseInput" type="date" class="pill-input w-full px-3 py-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Validade até</label>
+          <input id="itemExpiryInput" type="date" class="pill-input w-full px-3 py-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Próxima calibração</label>
+          <input id="itemCalibrationInput" type="date" class="pill-input w-full px-3 py-2.5 text-xs" />
+        </div>
+        <div class="sm:col-span-2 space-y-1">
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Documentos do item (PDF ou imagem; limite combinado de 700 KB para sincronização)</label>
+          <input id="itemAttachmentsInput" type="file" accept="application/pdf,image/*" multiple onchange="handleItemAttachmentsUpload(event)" class="pill-input w-full px-3 py-2 text-xs" />
+          <div id="itemAttachmentsList" class="space-y-1 text-xs"></div>
         </div>
       </div>
 
@@ -1146,7 +1184,10 @@
       PEOPLE: 'biostock_v54_people',
       LOANS: 'biostock_v54_loans',
       RECEIPTS: 'biostock_v54_receipts',
-      SETTINGS: 'biostock_v54_settings'
+      SETTINGS: 'biostock_v54_settings',
+      WAREHOUSES: 'biostock_v54_warehouses',
+      SUPPLIERS: 'biostock_v54_suppliers',
+      TRANSFERS: 'biostock_v54_transfers'
     };
 
     const MAX_SIMULTANEOUS_SESSIONS = 10;
@@ -1184,6 +1225,11 @@
       people: [],
       loans: [],
       receipts: [],
+      warehouses: ['Depósito Principal'],
+      suppliers: [],
+      transfers: [],
+      activeWarehouse: 'TODOS',
+      tempItemAttachments: [],
       settings: {
         bgBase: '#070d19',
         bgSec: '#0f172a',
@@ -1251,6 +1297,11 @@
         
       state.loans = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOANS) || '[]');
       state.receipts = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECEIPTS) || '[]');
+      state.warehouses = JSON.parse(localStorage.getItem(STORAGE_KEYS.WAREHOUSES) || 'null') || ['Depósito Principal'];
+      if (!state.warehouses.length) state.warehouses = ['Depósito Principal'];
+      state.suppliers = JSON.parse(localStorage.getItem(STORAGE_KEYS.SUPPLIERS) || '[]');
+      state.transfers = JSON.parse(localStorage.getItem(STORAGE_KEYS.TRANSFERS) || '[]');
+      state.items.forEach(i => { if (!i.stockByWarehouse || typeof i.stockByWarehouse !== 'object') i.stockByWarehouse = { [state.warehouses[0]]: Number(i.qty || 0) }; });
       syncSessionsFromStorage();
     }
 
@@ -1261,6 +1312,9 @@
       localStorage.setItem(STORAGE_KEYS.LOANS, JSON.stringify(state.loans));
       localStorage.setItem(STORAGE_KEYS.RECEIPTS, JSON.stringify(state.receipts));
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+      localStorage.setItem(STORAGE_KEYS.WAREHOUSES, JSON.stringify(state.warehouses));
+      localStorage.setItem(STORAGE_KEYS.SUPPLIERS, JSON.stringify(state.suppliers));
+      localStorage.setItem(STORAGE_KEYS.TRANSFERS, JSON.stringify(state.transfers));
     }
 
     function syncSessionsFromStorage() {
@@ -1904,6 +1958,7 @@
       renderBalcaoCart();
       renderOpenLoans();
       renderEstoqueGrid();
+      renderInventoryFeatures();
       renderPessoasGrid();
       renderReceiptsHistory();
       updateKPIs();
@@ -1981,6 +2036,8 @@
     }
 
     function renderBalcaoCatalog() {
+      const whSel=document.getElementById('balcaoWarehouseSelect');
+      if(whSel){const current=whSel.value||state.warehouses[0]||'Depósito Principal';whSel.innerHTML=(state.warehouses||['Depósito Principal']).map(w=>`<option value="${escapeHtml(w)}">Retirada em: ${escapeHtml(w)}</option>`).join('');whSel.value=(state.warehouses||[]).includes(current)?current:(state.warehouses||['Depósito Principal'])[0];}
       const q = document.getElementById('balcaoSearchInput').value.toLowerCase();
       const list = state.items.filter(i => {
         const matchCat = state.balcaoCategory === 'Todos' || i.category === state.balcaoCategory;
@@ -1995,7 +2052,10 @@
       }
 
       container.innerHTML = list.map(item => {
-        const isLow = item.qty <= state.settings.lowStockLimit;
+        const wh=document.getElementById('balcaoWarehouseSelect')?.value || (state.warehouses||['Depósito Principal'])[0];
+        const available=Number((normalizeWarehouseStock(item))[wh]||0);
+        const minQty = item.minStock == null ? Number(state.settings.lowStockLimit) : Number(item.minStock);
+        const isLow = item.qty <= minQty;
         return `
           <div class="liquid-glass rounded-2xl p-2.5 flex items-center gap-2.5 ${isLow ? 'low-stock-pulse' : ''}">
             ${item.photo
@@ -2005,11 +2065,11 @@
             <div class="min-w-0 flex-1">
               <div class="text-xs font-bold truncate">${escapeHtml(item.name)}</div>
               <div class="text-[10px]" style="color: var(--text-muted);">${item.category} • ${escapeHtml(item.code || 'S/C')}</div>
-              <div class="text-[11px] font-bold mt-0.5 ${item.qty === 0 ? 'text-red-400' : (isLow ? 'text-amber-400' : 'text-emerald-400')}">
-                Disp: ${item.qty} ${escapeHtml(item.unit)}
+              <div class="text-[11px] font-bold mt-0.5 ${available === 0 ? 'text-red-400' : (isLow ? 'text-amber-400' : 'text-emerald-400')}">
+                Disp. em ${escapeHtml(wh)}: ${available} ${escapeHtml(item.unit)} · Total: ${item.qty}
               </div>
             </div>
-            <button onclick="addToCart('${item.id}')" ${item.qty <= 0 ? 'disabled' : ''}
+            <button onclick="addToCart('${item.id}')" ${available <= 0 ? 'disabled' : ''}
               class="pill-btn pill-accent px-3 py-1.5 text-xs shrink-0 disabled:opacity-40">
               + Add
             </button>
@@ -2020,16 +2080,19 @@
 
     function addToCart(itemId) {
       const item = state.items.find(i => i.id === itemId);
-      if (!item || item.qty <= 0) return;
+      const warehouse=document.getElementById('balcaoWarehouseSelect')?.value || (state.warehouses||['Depósito Principal'])[0];
+      const available=Number(normalizeWarehouseStock(item||{} )[warehouse]||0);
+      if (!item || available <= 0) return;
       const existing = state.cart.find(c => c.itemId === itemId);
       if (existing) {
-        if (existing.qty >= item.qty) {
+        if (existing.warehouse!==warehouse) { showToast('Esvazie o carrinho antes de trocar o depósito de retirada.'); return; }
+        if (existing.qty >= available) {
           showToast('Quantidade máxima disponível atingida.');
           return;
         }
         existing.qty++;
       } else {
-        state.cart.push({ itemId: item.id, name: item.name, category: item.category, unit: item.unit, qty: 1 });
+        state.cart.push({ itemId: item.id, name: item.name, category: item.category, unit: item.unit, qty: 1, warehouse });
       }
       renderBalcaoCart();
     }
@@ -2039,9 +2102,10 @@
       if (idx === -1) return;
       const stockItem = state.items.find(i => i.id === itemId);
       const next = state.cart[idx].qty + delta;
+      const available=stockItem?Number(normalizeWarehouseStock(stockItem)[state.cart[idx].warehouse]||0):0;
       if (next <= 0) {
         state.cart.splice(idx, 1);
-      } else if (stockItem && next <= stockItem.qty) {
+      } else if (stockItem && next <= available) {
         state.cart[idx].qty = next;
       }
       renderBalcaoCart();
@@ -2061,7 +2125,7 @@
         <div class="liquid-glass rounded-full px-3.5 py-2 flex items-center justify-between gap-2">
           <div class="min-w-0 flex-1">
             <div class="text-xs font-bold truncate">${escapeHtml(c.name)}</div>
-            <div class="text-[10px]" style="color: var(--text-muted);">${c.category}</div>
+            <div class="text-[10px]" style="color: var(--text-muted);">${escapeHtml(c.category)} · ${escapeHtml(c.warehouse||'Depósito Principal')}</div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button onclick="updateCartQty('${c.itemId}', -1)" class="pill-btn pill-ghost w-7 h-7 text-xs font-bold">−</button>
@@ -2083,6 +2147,8 @@
       }
 
       const person = state.people.find(p => p.id === state.selectedCollaboratorId);
+      const unavailable=state.cart.find(c=>{const item=state.items.find(i=>i.id===c.itemId);return !item||Number(normalizeWarehouseStock(item)[c.warehouse]||0)<Number(c.qty||0);});
+      if(unavailable){showToast(`Saldo insuficiente em ${unavailable.warehouse||'depósito escolhido'}; revise o carrinho. Nenhuma retirada foi registrada.`);return;}
       const session = getCurrentSession();
       const obs = document.getElementById('balcaoObsInput').value.trim();
       const protocol = 'REC-' + String(state.receipts.filter(r => r.type === 'RELEASE').length + 1).padStart(4, '0');
@@ -2094,8 +2160,8 @@
       for (const c of state.cart) {
         const stItem = state.items.find(i => i.id === c.itemId);
         if (stItem) {
-          stItem.qty = Math.max(0, stItem.qty - c.qty);
-          if (stItem.qty <= state.settings.lowStockLimit) triggeredLowStock = true;
+          if (!adjustItemStock(stItem, -c.qty, c.warehouse)) { showToast(`Saldo insuficiente em ${c.warehouse}; a retirada foi cancelada.`); return; }
+          if (stItem.qty <= (stItem.minStock == null ? state.settings.lowStockLimit : Number(stItem.minStock))) triggeredLowStock = true;
         }
         state.loans.push({
           id: 'LN-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
@@ -2107,7 +2173,8 @@
           category: c.category,
           qty: c.qty,
           unit: c.unit,
-          date: nowStr
+          date: nowStr,
+          warehouse: c.warehouse || (state.warehouses||['Depósito Principal'])[0]
         });
       }
 
@@ -2210,6 +2277,9 @@
               <button type="button" onclick="setMaxReturnQty('${loan.id}', ${loan.qty})" class="pill-btn pill-ghost px-2 py-1 text-[10px] font-bold" style="color: var(--accent);">Máx</button>
             </div>
 
+            <select id="return-wh-${loan.id}" class="pill-input px-3 py-2 text-xs font-semibold" aria-label="Depósito de devolução">
+              ${(state.warehouses||['Depósito Principal']).map(w=>`<option value="${escapeHtml(w)}" ${w===(loan.warehouse||(state.warehouses||['Depósito Principal'])[0])?'selected':''}>Devolver em: ${escapeHtml(w)}</option>`).join('')}
+            </select>
             <select id="cond-${loan.id}" class="pill-input px-3 py-2 text-xs font-semibold">
               <option value="Bom Estado">🟢 Bom Estado</option>
               <option value="Desgaste Normal">🟡 Desgaste Normal</option>
@@ -2242,7 +2312,8 @@
       // Return stock if not damaged
       if (cond !== 'Danificado') {
         const stItem = state.items.find(i => i.id === loan.itemId);
-        if (stItem) stItem.qty += returnQty;
+        const returnWarehouse=document.getElementById(`return-wh-${loan.id}`)?.value || loan.warehouse || (state.warehouses||['Depósito Principal'])[0];
+        if (stItem) adjustItemStock(stItem, returnQty, returnWarehouse);
       }
 
       const remainingQty = loan.qty - returnQty;
@@ -2275,6 +2346,7 @@
           qty: returnQty,
           unit: loan.unit,
           condition: cond,
+          warehouse: document.getElementById(`return-wh-${loan.id}`)?.value || loan.warehouse || (state.warehouses||['Depósito Principal'])[0],
           remainingQty
         }],
         observations: combinedObs
@@ -2427,21 +2499,20 @@
         if (code === this.ignoredBarcode) return;
         const destination = this.destination;
         if (destination === 'item') {
-          const input = document.getElementById('itemBarcodeInput');
-          const current = normalizeBarcode(input.value);
+          const field = document.getElementById('itemBarcodeInput');
+          const current = normalizeBarcode(field.value);
           if (current && current !== code && !window.confirm('Substituir o código de barras já preenchido? O Código / CA será preservado.')) {
             this.ignoredBarcode = code;
             document.getElementById('barcodeStatus').textContent = 'Código atual mantido. Aponte para outro código ou cancele.';
             return;
           }
-          input.value = code;
-          input.dispatchEvent(new Event('input', { bubbles: true }));
+          field.value = code;
+          field.dispatchEvent(new Event('input', { bubbles: true }));
         } else if (destination === 'search') {
           const input = document.getElementById('estoqueSearchInput');
-          input.value = code;
-          setEstoqueCategory('Todos');
-          input.dispatchEvent(new Event('input', { bubbles: true }));
-          renderEstoqueGrid();
+          input.value = code; setEstoqueCategory('Todos'); input.dispatchEvent(new Event('input', { bubbles: true })); renderEstoqueGrid();
+        } else if (destination === 'balcao') {
+          const input = document.getElementById('balcaoSearchInput'); input.value = code; setBalcaoCategory('Todos'); input.dispatchEvent(new Event('input', { bubbles: true })); renderBalcaoCatalog();
         }
         showToast('Código lido. Confira antes de salvar; estoque não foi alterado.');
         this.stop(true, true);
@@ -2477,13 +2548,15 @@
         }
         if (!calledByCameraManager && ownsLease) await CameraManager.stopAll(false, true);
         if (token === this.generation && restore && previous && document.visibilityState !== 'hidden' && !CameraManager.activeTarget) {
-          await CameraManager.start(previous.target, previous.facing);
+          const resumeTarget = previous.target, lens = previous.facing;
+          await CameraManager.start(resumeTarget, lens).catch(() => {});
         }
       }
     };
 
-    function startBarcodeScan(destination) { return BarcodeReader.start(destination); }
+    function startBarcodeScan(target) { return BarcodeReader.start(target); }
     function cancelBarcodeScan() { return BarcodeReader.stop(true, true); }
+    async function closeBarcodeScan(restoreCamera = true) { return BarcodeReader.stop(restoreCamera, true); }
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden' && BarcodeReader.active) {
         BarcodeReader.stop(false, true);
@@ -2505,17 +2578,95 @@
       renderEstoqueGrid();
     }
 
+    function normalizeWarehouseStock(item) {
+      const warehouses=state.warehouses&&state.warehouses.length?state.warehouses:['Depósito Principal'];
+      const stock=item.stockByWarehouse&&typeof item.stockByWarehouse==='object'?{...item.stockByWarehouse}:{[warehouses[0]]:Number(item.qty||0)};
+      warehouses.forEach(w=>{if(!Number.isFinite(Number(stock[w])))stock[w]=0;else stock[w]=Math.max(0,Number(stock[w]));});
+      const total=Object.values(stock).reduce((a,n)=>a+Number(n||0),0), legacy=Math.max(0,Number(item.qty||0));
+      if(!item.stockByWarehouse||!Object.keys(item.stockByWarehouse).length)stock[warehouses[0]]=legacy;
+      else if(total<legacy)stock[warehouses[0]]=Number(stock[warehouses[0]]||0)+(legacy-total);
+      else if(total>legacy){let remove=total-legacy;for(const w of warehouses){const take=Math.min(Number(stock[w]||0),remove);stock[w]=Number(stock[w]||0)-take;remove-=take;if(remove<=0)break;}}
+      item.stockByWarehouse=stock;item.qty=Object.values(stock).reduce((a,n)=>a+Number(n||0),0);return stock;
+    }
+    function adjustItemStock(item,delta,preferredWarehouse) {
+      const stock=normalizeWarehouseStock(item), warehouses=state.warehouses&&state.warehouses.length?state.warehouses:['Depósito Principal'];
+      if(delta<0) {
+        const need=-delta; if(item.qty<need)return false;
+        if(preferredWarehouse && Number(stock[preferredWarehouse]||0)<need)return false;
+        let left=need; const order=preferredWarehouse?[preferredWarehouse,...warehouses.filter(w=>w!==preferredWarehouse)]:warehouses;
+        for(const w of order){const take=Math.min(Number(stock[w]||0),left);stock[w]=Number(stock[w]||0)-take;left-=take;if(left<=0)break;}
+      } else {const w=preferredWarehouse&&stock[preferredWarehouse]!=null?preferredWarehouse:warehouses[0];stock[w]=Number(stock[w]||0)+delta;}
+      item.qty=Object.values(stock).reduce((a,n)=>a+Number(n||0),0);return true;
+    }
+    function setItemTotalStock(item,target) {const stock=normalizeWarehouseStock(item),delta=Number(target)-Number(item.qty||0);if(delta>=0)return adjustItemStock(item,delta);let remaining=-delta;for(const w of (state.warehouses||[])){const take=Math.min(Number(stock[w]||0),remaining);stock[w]=Number(stock[w]||0)-take;remaining-=take;if(remaining<=0)break;}if(remaining>0)return false;item.qty=Object.values(stock).reduce((a,n)=>a+Number(n||0),0);return true;}
+
+    function renderInventoryFeatures() {
+      const box=document.getElementById('inventoryAlerts');if(!box)return;
+      const today=new Date();today.setHours(0,0,0,0);const soon=new Date(today);soon.setDate(soon.getDate()+30);const alerts=[];
+      state.items.forEach(item=>{const min=item.minStock==null?Number(state.settings.lowStockLimit):Number(item.minStock);if(Number(item.qty||0)<=min)alerts.push(`🛒 ${escapeHtml(item.name)}: estoque ${Number(item.qty||0)} (mínimo ${min}) — repor ${Math.max(0,min-Number(item.qty||0))} ${escapeHtml(item.unit||'un')}.`);
+        [['Validade',item.expiryDate],['Calibração',item.calibrationDate]].forEach(([label,value])=>{if(!value)return;const d=new Date(value+'T00:00:00');if(Number.isNaN(d.getTime()))return;if(d<=soon)alerts.push(`⏰ ${escapeHtml(item.name)}: ${label.toLowerCase()} ${d<today?'vencida':'até 30 dias'} (${escapeHtml(value)}).`);});});
+      const alertHtml=alerts.length?`<div class="liquid-glass rounded-2xl p-3 text-xs space-y-1"><strong>🔔 Alertas de estoque, validade e calibração</strong>${alerts.slice(0,12).map(a=>`<div>${a}</div>`).join('')}${alerts.length>12?`<div>+ ${alerts.length-12} alerta(s)</div>`:''}</div>`:'<div class="text-[10px] opacity-60">Sem alertas de reposição, validade ou calibração nos próximos 30 dias.</div>';
+      const transferHtml=state.transfers&&state.transfers.length?`<details class="liquid-glass rounded-2xl p-3 text-xs"><summary class="font-bold cursor-pointer">📋 Últimas transferências (${state.transfers.length})</summary><div class="mt-2 space-y-1">${state.transfers.slice(0,8).map(t=>`<div>${escapeHtml(t.itemName)}: ${Number(t.qty)} ${escapeHtml(t.unit||'un')} · ${escapeHtml(t.from)} → ${escapeHtml(t.to)} · ${escapeHtml(new Date(t.date).toLocaleDateString('pt-BR'))}</div>`).join('')}</div></details>`:'';
+      box.innerHTML=alertHtml+transferHtml;
+    }
+    function addWarehouse() {const name=prompt('Nome do novo depósito/local:');if(!name||!name.trim())return;const clean=name.trim();if(clean.length>60||['__proto__','prototype','constructor'].includes(clean.toLowerCase())){showToast('Nome inválido. Use até 60 caracteres.');return;}if(state.warehouses.some(w=>w.toLowerCase()===clean.toLowerCase())){showToast('Esse depósito já existe.');return;}state.warehouses.push(clean);state.items.forEach(i=>{const st=normalizeWarehouseStock(i);if(st[clean]==null)st[clean]=0;});persistAll();renderAll();showToast('Depósito adicionado.');}
+    function transferStock() {
+      if(state.warehouses.length<2){showToast('Cadastre pelo menos dois depósitos antes de transferir.');return;}
+      const opts=state.warehouses.map((w,i)=>`${i+1}. ${w}`).join('\n');const qtext=prompt('Digite o nome ou código do item para transferir:');if(!qtext)return;
+      const matches=state.items.filter(i=>i.name.toLowerCase().includes(qtext.toLowerCase())||String(i.code||'').toLowerCase()===qtext.toLowerCase());
+      if(matches.length!==1){showToast(matches.length?'Há mais de um resultado; use um código/nome mais específico.':'Item não encontrado.');return;}
+      const item=matches[0],st=normalizeWarehouseStock(item);const a=Number(prompt(`Item: ${item.name}\nDepósito de origem (número):\n${opts}`,'1')),b=Number(prompt(`Depósito de destino (número):\n${opts}`,'2'));
+      if(!Number.isInteger(a)||!Number.isInteger(b)||a<1||b<1||a>state.warehouses.length||b>state.warehouses.length||a===b){showToast('Depósitos inválidos. Transferência cancelada.');return;}
+      const from=state.warehouses[a-1],to=state.warehouses[b-1],qty=Number(prompt(`Saldo em ${from}: ${st[from]||0} ${item.unit}. Quantidade a transferir:`,'1'));
+      if(!Number.isFinite(qty)||qty<=0||qty>Number(st[from]||0)){showToast('Quantidade inválida ou saldo insuficiente; nada foi transferido.');return;}
+      st[from]=Number(st[from]||0)-qty;st[to]=Number(st[to]||0)+qty;item.qty=Object.values(st).reduce((x,y)=>x+Number(y||0),0);
+      state.transfers.unshift({id:'TR-'+Date.now(),itemId:item.id,itemName:item.name,qty,unit:item.unit,from,to,date:new Date().toISOString()});persistAll();renderAll();showToast('Transferência registrada; o estoque total não mudou.');
+    }
+    function manageSuppliers() {
+      const action=prompt(`Fornecedores cadastrados:\n${state.suppliers.map((s,i)=>`${i+1}. ${s.name}${s.phone?' · '+s.phone:''}`).join('\n')||'Nenhum'}\n\nDigite N para cadastrar ou o número para editar:`);if(!action)return;
+      if(action.toUpperCase()==='N'){const name=prompt('Nome do fornecedor:');if(!name||!name.trim())return;const phone=prompt('Telefone/WhatsApp (opcional):')||'',email=prompt('E-mail (opcional):')||'';state.suppliers.push({id:'SUP-'+Date.now(),name:name.trim(),phone:phone.trim(),email:email.trim()});}
+      else{const i=Number(action)-1;if(!Number.isInteger(i)||!state.suppliers[i]){showToast('Número inválido.');return;}const v=state.suppliers[i],name=prompt('Nome:',v.name);if(name===null)return;v.name=name.trim()||v.name;v.phone=(prompt('Telefone/WhatsApp:',v.phone||'')??v.phone).trim();v.email=(prompt('E-mail:',v.email||'')??v.email).trim();}
+      persistAll();renderAll();showToast('Cadastro de fornecedor salvo.');
+    }
+    function showReorderSuggestions() {
+      const rows=state.items.map(i=>({i,min:i.minStock==null?Number(state.settings.lowStockLimit):Number(i.minStock),need:Math.max(0,(i.minStock==null?Number(state.settings.lowStockLimit):Number(i.minStock))-Number(i.qty||0))})).filter(x=>x.need>0);
+      alert(rows.length?`Sugestão de reposição:\n\n${rows.map(x=>`• ${x.i.name}: comprar ${x.need} ${x.i.unit||'un'} (estoque ${x.i.qty}, mínimo ${x.min})${x.i.supplierName?' · '+x.i.supplierName:''}${x.i.unitCost?' · estimativa R$ '+(x.need*x.i.unitCost).toFixed(2):''}`).join('\n')}`:'Nenhum item abaixo do estoque mínimo.');
+    }
+    function renderItemSupplierSelect(selected) {const el=document.getElementById('itemSupplierInput');if(!el)return;el.innerHTML='<option value="">Sem fornecedor vinculado</option>'+(state.suppliers||[]).map(v=>`<option value="${escapeHtml(v.id)}">${escapeHtml(v.name)}</option>`).join('');el.value=selected||'';}
+    function renderItemAttachments() {const box=document.getElementById('itemAttachmentsList');if(!box)return;box.innerHTML=(state.tempItemAttachments||[]).map((a,i)=>{const data=String(a.data||''),safe=/^data:(application\/pdf|image\/(png|jpeg|gif|webp));base64,/i.test(data)?data:'#';return `<div class="flex justify-between gap-2"><a class="underline truncate" href="${safe}" target="_blank" rel="noopener">📎 ${escapeHtml(a.name||'Documento')}</a><button type="button" onclick="removeItemAttachment(${i})" class="text-red-300">Remover</button></div>`;}).join('')||'<span class="opacity-60">Nenhum documento anexado.</span>';}
+    function removeItemAttachment(i){state.tempItemAttachments.splice(i,1);renderItemAttachments();}
+    function handleItemAttachmentsUpload(event) {
+      const files=Array.from(event.target.files||[]);event.target.value='';files.reduce((chain,file)=>chain.then(()=>new Promise(resolve=>{
+        if(!(file.type==='application/pdf'||file.type.startsWith('image/'))){showToast('Use apenas PDF ou imagem.');resolve();return;}
+        const reader=new FileReader();reader.onload=()=>{const data=String(reader.result||''),attachment={name:file.name,type:file.type,data,addedAt:new Date().toISOString()};
+          const editId=document.getElementById('itemEditId').value, candidate=JSON.parse(JSON.stringify(state.items)), found=candidate.find(i=>i.id===editId);
+          if(found)found.attachments=[...(state.tempItemAttachments||[]),attachment];else candidate.push({id:'pending-attachment',attachments:[...(state.tempItemAttachments||[]),attachment]});
+          const payload=bioPayloadFromState();payload.items=candidate;const bytes=new TextEncoder().encode(JSON.stringify(payload)).length;
+          if(bytes>700000){showToast('Esse anexo faria a sincronização ultrapassar o limite seguro. Reduza o arquivo ou remova anexos/fotos antes de continuar.');resolve();return;}
+          state.tempItemAttachments.push(attachment);renderItemAttachments();resolve();};reader.onerror=()=>{showToast('Não consegui ler esse arquivo.');resolve();};reader.readAsDataURL(file);
+      })),Promise.resolve());
+    }
+
     function renderEstoqueGrid() {
       const q = document.getElementById('estoqueSearchInput').value.toLowerCase();
+      const whSel = document.getElementById('warehouseFilter');
+      if (whSel) {
+        const previous = state.activeWarehouse || 'TODOS';
+        whSel.innerHTML = '<option value="TODOS">Todos os depósitos</option>' + state.warehouses.map(w => `<option value="${escapeHtml(w)}">${escapeHtml(w)}</option>`).join('');
+        whSel.value = state.warehouses.includes(previous) ? previous : 'TODOS'; state.activeWarehouse = whSel.value;
+      }
       const list = state.items.filter(i => {
         const matchCat = state.estoqueCategory === 'Todos' || i.category === state.estoqueCategory;
         const matchText = String(i.name || '').toLowerCase().includes(q) || String(i.code || '').toLowerCase().includes(q) || normalizeBarcode(i.barcode).toLowerCase().includes(q);
-        return matchCat && matchText;
+        const whQty = state.activeWarehouse === 'TODOS' ? Number(i.qty || 0) : Number((i.stockByWarehouse || {})[state.activeWarehouse] || 0);
+        return matchCat && matchText && (state.activeWarehouse === 'TODOS' || whQty > 0);
       });
 
       const grid = document.getElementById('estoqueGrid');
       grid.innerHTML = list.map(item => {
-        const isLow = item.qty <= state.settings.lowStockLimit;
+        const shownQty = state.activeWarehouse && state.activeWarehouse !== 'TODOS' ? Number((item.stockByWarehouse||{})[state.activeWarehouse]||0) : Number(item.qty||0);
+        const minQty = item.minStock == null ? Number(state.settings.lowStockLimit) : Number(item.minStock);
+        const isLow = shownQty <= minQty;
         return `
           <div class="liquid-glass rounded-[1.65rem] p-3.5 flex flex-col justify-between gap-3 ${isLow ? 'low-stock-pulse' : ''}">
             <div class="flex items-start gap-3">
@@ -2533,13 +2684,17 @@
                 <h4 class="text-xs font-extrabold mt-1 line-clamp-2">${escapeHtml(item.name)}</h4>
                 <div class="text-[11px]" style="color: var(--text-muted);">Cód / CA: ${escapeHtml(item.code || '—')}</div>
                 ${item.barcode ? `<div class="text-[10px]" style="color: var(--text-muted);">Barras: ${escapeHtml(item.barcode)}</div>` : ''}
+                <div class="text-[10px] mt-1" style="color: var(--text-muted);">${Object.entries(item.stockByWarehouse||{}).filter(([,n])=>Number(n)>0).map(([w,n])=>`${escapeHtml(w)}: ${Number(n)}`).join(' · ') || 'Sem saldo por depósito'}</div>
+                ${(item.supplierName || item.unitCost != null || item.lastPurchaseDate) ? `<div class="text-[10px]" style="color: var(--text-muted);">${item.supplierName ? `Fornecedor: ${escapeHtml(item.supplierName)}` : ''}${item.unitCost != null ? `${item.supplierName?' · ':''}R$ ${Number(item.unitCost).toFixed(2)}` : ''}${item.lastPurchaseDate ? ` · última compra ${escapeHtml(item.lastPurchaseDate)}` : ''}</div>` : ''}
+                ${(item.expiryDate || item.calibrationDate) ? `<div class="text-[10px] text-amber-300">${item.expiryDate ? `Validade: ${escapeHtml(item.expiryDate)}` : ''}${item.expiryDate&&item.calibrationDate?' · ':''}${item.calibrationDate ? `Calibração: ${escapeHtml(item.calibrationDate)}` : ''}</div>` : ''}
+                ${item.attachments?.length ? `<div class="text-[10px]">📎 ${item.attachments.length} documento(s)</div>` : ''}
               </div>
             </div>
 
             <div class="flex items-center justify-between pt-2 border-t" style="border-color: var(--glass-border);">
               <div class="flex items-center gap-1.5">
                 <button onclick="quickAdjustStock('${item.id}', -1)" class="pill-btn pill-ghost w-7 h-7 text-xs font-bold">−</button>
-                <span class="font-mono text-xs font-extrabold px-2">${item.qty} ${escapeHtml(item.unit)}</span>
+                <span class="font-mono text-xs font-extrabold px-2">${shownQty} ${escapeHtml(item.unit)}</span>
                 <button onclick="quickAdjustStock('${item.id}', 1)" class="pill-btn pill-ghost w-7 h-7 text-xs font-bold">+</button>
               </div>
               <div class="flex items-center gap-1">
@@ -2555,7 +2710,8 @@
     function quickAdjustStock(id, delta) {
       const item = state.items.find(i => i.id === id);
       if (!item) return;
-      item.qty = Math.max(0, item.qty + delta);
+      const warehouse=state.activeWarehouse&&state.activeWarehouse!=='TODOS'?state.activeWarehouse:(delta>0?(state.warehouses||['Depósito Principal'])[0]:null);
+      if(!adjustItemStock(item,delta,warehouse)){showToast('Saldo insuficiente neste depósito.');return;}
       persistAll();
       renderAll();
       if (delta < 0 && item.qty <= state.settings.lowStockLimit && state.settings.soundEnabled) {
@@ -2575,7 +2731,14 @@
         document.getElementById('itemBarcodeInput').value = item.barcode || '';
         document.getElementById('itemQtyInput').value = item.qty;
         document.getElementById('itemUnitInput').value = item.unit || 'un';
+        document.getElementById('itemMinStockInput').value = item.minStock ?? '';
+        document.getElementById('itemCostInput').value = item.unitCost ?? '';
+        document.getElementById('itemLastPurchaseInput').value = item.lastPurchaseDate || '';
+        document.getElementById('itemExpiryInput').value = item.expiryDate || '';
+        document.getElementById('itemCalibrationInput').value = item.calibrationDate || '';
+        state.tempItemAttachments = Array.isArray(item.attachments) ? JSON.parse(JSON.stringify(item.attachments)) : [];
         state.tempItemPhoto = item.photo || '';
+        renderItemSupplierSelect(item.supplierId || ''); renderItemAttachments();
       } else {
         document.getElementById('itemModalTitle').textContent = '➕ Novo Item no Estoque';
         document.getElementById('itemNameInput').value = '';
@@ -2584,7 +2747,10 @@
         document.getElementById('itemBarcodeInput').value = '';
         document.getElementById('itemQtyInput').value = 10;
         document.getElementById('itemUnitInput').value = 'un';
-        state.tempItemPhoto = '';
+        document.getElementById('itemMinStockInput').value = ''; document.getElementById('itemCostInput').value = ''; document.getElementById('itemLastPurchaseInput').value = '';
+        document.getElementById('itemExpiryInput').value = ''; document.getElementById('itemCalibrationInput').value = '';
+        state.tempItemAttachments = []; state.tempItemPhoto = '';
+        renderItemSupplierSelect(''); renderItemAttachments();
       }
       refreshItemPhotoPreview();
       document.getElementById('itemModal').classList.remove('hidden');
@@ -2652,20 +2818,29 @@
     }
 
     function saveInventoryItem() {
+      if (document.getElementById('itemAttachmentsInput')?.files?.length) { showToast('Aguarde os anexos terminarem de carregar.'); return; }
       const name = document.getElementById('itemNameInput').value.trim();
       if (!name) {
         showToast('⚠️ Informe o nome do item.');
         return;
       }
       const editId = document.getElementById('itemEditId').value;
+      const minRaw=document.getElementById('itemMinStockInput').value, costRaw=document.getElementById('itemCostInput').value;
+      if ((minRaw!==''&&!Number.isFinite(Number(minRaw))) || (costRaw!==''&&!Number.isFinite(Number(costRaw))) || Number(minRaw)<0 || Number(costRaw)<0) { showToast('⚠️ Estoque mínimo e custo precisam ser números iguais ou maiores que zero.'); return; }
       const payload = {
         name,
         category: document.getElementById('itemCategoryInput').value,
         code: document.getElementById('itemCodeInput').value.trim(),
         barcode: normalizeBarcode(document.getElementById('itemBarcodeInput').value),
         qty: Math.max(0, parseInt(document.getElementById('itemQtyInput').value || '0', 10)),
-        unit: document.getElementById('itemUnitInput').value.trim() || 'un',
-        photo: state.tempItemPhoto
+        unit: document.getElementById('itemUnitInput').value.trim() || 'un', photo: state.tempItemPhoto,
+        minStock: document.getElementById('itemMinStockInput').value === '' ? null : Math.max(0, Number(document.getElementById('itemMinStockInput').value)),
+        unitCost: document.getElementById('itemCostInput').value === '' ? null : Math.max(0, Number(document.getElementById('itemCostInput').value)),
+        supplierId: document.getElementById('itemSupplierInput').value || '',
+        supplierName: (state.suppliers||[]).find(s=>s.id===document.getElementById('itemSupplierInput').value)?.name || '',
+        lastPurchaseDate: document.getElementById('itemLastPurchaseInput').value || '',
+        expiryDate: document.getElementById('itemExpiryInput').value || '', calibrationDate: document.getElementById('itemCalibrationInput').value || '',
+        attachments: JSON.parse(JSON.stringify(state.tempItemAttachments || []))
       };
 
       const duplicateBarcode = payload.barcode && state.items.find(i => i.id !== editId && normalizeBarcode(i.barcode) === payload.barcode);
@@ -2675,10 +2850,8 @@
       }
       if (editId) {
         const idx = state.items.findIndex(i => i.id === editId);
-        if (idx !== -1) state.items[idx] = { ...state.items[idx], ...payload };
-      } else {
-        state.items.unshift({ id: 'itm-' + Date.now(), ...payload });
-      }
+        if (idx !== -1) { const prior=state.items[idx]; setItemTotalStock(prior,payload.qty); payload.stockByWarehouse={...prior.stockByWarehouse}; state.items[idx]={...prior,...payload}; }
+      } else { const byWh={}; byWh[state.warehouses[0]]=payload.qty; state.items.unshift({ id:'itm-'+Date.now(), ...payload, stockByWarehouse:byWh }); }
 
       persistAll();
       closeItemModal();
@@ -2854,7 +3027,7 @@
       document.getElementById('kpiReleases').textContent = state.receipts.filter(r => r.type === 'RELEASE').length;
       document.getElementById('kpiReturns').textContent = state.receipts.filter(r => r.type === 'RETURN').length;
       document.getElementById('kpiOpenLoans').textContent = state.loans.reduce((s, l) => s + l.qty, 0);
-      document.getElementById('kpiLowStock').textContent = state.items.filter(i => i.qty <= state.settings.lowStockLimit).length;
+      document.getElementById('kpiLowStock').textContent = state.items.filter(i => i.qty <= (i.minStock == null ? state.settings.lowStockLimit : Number(i.minStock))).length;
     }
 
     function setGestaoFilter(f) {
@@ -3417,7 +3590,7 @@
         people: state.people,
         loans: state.loans,
         receipts: state.receipts,
-        settings: state.settings
+        settings: state.settings, warehouses: state.warehouses, suppliers: state.suppliers, transfers: state.transfers
       };
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
@@ -3438,6 +3611,9 @@
           if (data.loans) state.loans = data.loans;
           if (data.receipts) state.receipts = data.receipts;
           if (data.users) state.users = data.users;
+          if (Array.isArray(data.warehouses) && data.warehouses.length) state.warehouses=data.warehouses;
+          if (Array.isArray(data.suppliers)) state.suppliers=data.suppliers;
+          if (Array.isArray(data.transfers)) state.transfers=data.transfers;
           if (data.settings) state.settings = { ...state.settings, ...data.settings };
           persistAll();
           applyThemeColors();
@@ -3669,7 +3845,7 @@ function bioArchiveAccountCache(uid) {
   } catch(e) { throw new Error('Não foi possível guardar a cópia anterior desta conta. Libere espaço antes de iniciar dados novos.'); }
 }
 function bioLegacyExists() {
-  return [STORAGE_KEYS.USERS,STORAGE_KEYS.ITEMS,STORAGE_KEYS.PEOPLE,STORAGE_KEYS.LOANS,STORAGE_KEYS.RECEIPTS,STORAGE_KEYS.SETTINGS].some(k=>localStorage.getItem(k)!==null);
+  return [STORAGE_KEYS.USERS,STORAGE_KEYS.ITEMS,STORAGE_KEYS.PEOPLE,STORAGE_KEYS.LOANS,STORAGE_KEYS.RECEIPTS,STORAGE_KEYS.SETTINGS,STORAGE_KEYS.WAREHOUSES,STORAGE_KEYS.SUPPLIERS,STORAGE_KEYS.TRANSFERS].some(k=>localStorage.getItem(k)!==null);
 }
 function bioLegacyBackup() {
   const raw={}; let n=0;
@@ -3692,6 +3868,8 @@ function bioPayloadFromState() {
     loans: JSON.parse(JSON.stringify(state.loans||[])),
     receipts: JSON.parse(JSON.stringify(state.receipts||[])),
     settings: JSON.parse(JSON.stringify(state.settings||{})),
+    warehouses: JSON.parse(JSON.stringify(state.warehouses||['Depósito Principal'])),
+    suppliers: JSON.parse(JSON.stringify(state.suppliers||[])), transfers: JSON.parse(JSON.stringify(state.transfers||[])),
     activeTab: state.activeTab || 'balcao'
   };
 }
@@ -3700,7 +3878,7 @@ function bioLocalPayloadFromState() {
 }
 function bioNormalizePayload(p) {
   if(!p || typeof p!=='object' || !Array.isArray(p.items) || !Array.isArray(p.people) || !Array.isArray(p.loans) || !Array.isArray(p.receipts)) throw new Error('Os dados selecionados não têm um formato BioStock válido; nada foi substituído.');
-  return {users:Array.isArray(p.users)?p.users:[],items:p.items,people:p.people,loans:p.loans,receipts:p.receipts,settings:(p.settings&&typeof p.settings==='object')?p.settings:{},activeTab:p.activeTab||'balcao'};
+  return {users:Array.isArray(p.users)?p.users:[],items:p.items,people:p.people,loans:p.loans,receipts:p.receipts,settings:(p.settings&&typeof p.settings==='object')?p.settings:{},warehouses:Array.isArray(p.warehouses)&&p.warehouses.length?p.warehouses:['Depósito Principal'],suppliers:Array.isArray(p.suppliers)?p.suppliers:[],transfers:Array.isArray(p.transfers)?p.transfers:[],activeTab:p.activeTab||'balcao'};
 }
 function bioApplyPayload(p) {
   const clean=bioNormalizePayload(p);
@@ -3714,6 +3892,9 @@ function bioApplyPayload(p) {
     localStorage.setItem(STORAGE_KEYS.LOANS,JSON.stringify(clean.loans));
     localStorage.setItem(STORAGE_KEYS.RECEIPTS,JSON.stringify(clean.receipts));
     localStorage.setItem(STORAGE_KEYS.SETTINGS,JSON.stringify(clean.settings));
+    localStorage.setItem(STORAGE_KEYS.WAREHOUSES,JSON.stringify(clean.warehouses));
+    localStorage.setItem(STORAGE_KEYS.SUPPLIERS,JSON.stringify(clean.suppliers));
+    localStorage.setItem(STORAGE_KEYS.TRANSFERS,JSON.stringify(clean.transfers));
     localStorage.setItem(STORAGE_KEYS.SESSIONS,'[]');
     loadInitialData();
     // Reapply saved account theme after payload load; DOMContentLoaded ran with defaults.
