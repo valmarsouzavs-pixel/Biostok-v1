@@ -810,6 +810,11 @@
           <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Unidade</label>
           <input id="itemUnitInput" type="text" value="un" placeholder="un, par, cx, m" class="pill-input w-full px-4 py-2.5 text-xs" />
         </div>
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Depósito do saldo inicial / ajuste de quantidade</label>
+          <select id="itemQtyWarehouseInput" class="pill-input w-full px-3 py-2.5 text-xs"></select>
+          <p class="text-[10px] mt-1 ml-2" style="color:var(--text-muted);">Ao reduzir o total, a redução sai deste depósito; precisa haver saldo suficiente.</p>
+        </div>
         <div>
           <label class="block text-[11px] font-semibold mb-1 ml-2" style="color: var(--text-muted);">Estoque mínimo para reposição</label>
           <input id="itemMinStockInput" type="number" min="0" placeholder="Usar limite geral" class="pill-input w-full px-4 py-2.5 text-xs" />
@@ -2598,7 +2603,7 @@
       } else {const w=preferredWarehouse&&stock[preferredWarehouse]!=null?preferredWarehouse:warehouses[0];stock[w]=Number(stock[w]||0)+delta;}
       item.qty=Object.values(stock).reduce((a,n)=>a+Number(n||0),0);return true;
     }
-    function setItemTotalStock(item,target) {const stock=normalizeWarehouseStock(item),delta=Number(target)-Number(item.qty||0);if(delta>=0)return adjustItemStock(item,delta);let remaining=-delta;for(const w of (state.warehouses||[])){const take=Math.min(Number(stock[w]||0),remaining);stock[w]=Number(stock[w]||0)-take;remaining-=take;if(remaining<=0)break;}if(remaining>0)return false;item.qty=Object.values(stock).reduce((a,n)=>a+Number(n||0),0);return true;}
+    function setItemTotalStock(item,target,warehouse) {const stock=normalizeWarehouseStock(item),delta=Number(target)-Number(item.qty||0),location=warehouse&&stock[warehouse]!=null?warehouse:(state.warehouses||['Depósito Principal'])[0];if(delta>=0)return adjustItemStock(item,delta,location);if(Number(stock[location]||0)<-delta)return false;stock[location]=Number(stock[location]||0)+delta;item.qty=Object.values(stock).reduce((a,n)=>a+Number(n||0),0);return true;}
 
     function renderInventoryFeatures() {
       const box=document.getElementById('inventoryAlerts');if(!box)return;
@@ -2624,8 +2629,8 @@
     }
     function manageSuppliers() {
       const action=prompt(`Fornecedores cadastrados:\n${state.suppliers.map((s,i)=>`${i+1}. ${s.name}${s.phone?' · '+s.phone:''}`).join('\n')||'Nenhum'}\n\nDigite N para cadastrar ou o número para editar:`);if(!action)return;
-      if(action.toUpperCase()==='N'){const name=prompt('Nome do fornecedor:');if(!name||!name.trim())return;const phone=prompt('Telefone/WhatsApp (opcional):')||'',email=prompt('E-mail (opcional):')||'';state.suppliers.push({id:'SUP-'+Date.now(),name:name.trim(),phone:phone.trim(),email:email.trim()});}
-      else{const i=Number(action)-1;if(!Number.isInteger(i)||!state.suppliers[i]){showToast('Número inválido.');return;}const v=state.suppliers[i],name=prompt('Nome:',v.name);if(name===null)return;v.name=name.trim()||v.name;v.phone=(prompt('Telefone/WhatsApp:',v.phone||'')??v.phone).trim();v.email=(prompt('E-mail:',v.email||'')??v.email).trim();}
+      if(action.toUpperCase()==='N'){const name=prompt('Nome do fornecedor:');if(!name||!name.trim())return;if(name.trim().length>100){showToast('Nome do fornecedor limitado a 100 caracteres.');return;}const phone=prompt('Telefone/WhatsApp (opcional):')||'',email=prompt('E-mail (opcional):')||'';state.suppliers.push({id:'SUP-'+Date.now(),name:name.trim(),phone:phone.trim().slice(0,40),email:email.trim().slice(0,120)});}
+      else{const i=Number(action)-1;if(!Number.isInteger(i)||!state.suppliers[i]){showToast('Número inválido.');return;}const v=state.suppliers[i],name=prompt('Nome:',v.name);if(name===null)return;v.name=name.trim()||v.name;v.phone=(prompt('Telefone/WhatsApp:',v.phone||'')??v.phone).trim().slice(0,40);v.email=(prompt('E-mail:',v.email||'')??v.email).trim().slice(0,120);state.items.forEach(i=>{if(i.supplierId===v.id)i.supplierName=v.name;});}
       persistAll();renderAll();showToast('Cadastro de fornecedor salvo.');
     }
     function showReorderSuggestions() {
@@ -2633,11 +2638,12 @@
       alert(rows.length?`Sugestão de reposição:\n\n${rows.map(x=>`• ${x.i.name}: comprar ${x.need} ${x.i.unit||'un'} (estoque ${x.i.qty}, mínimo ${x.min})${x.i.supplierName?' · '+x.i.supplierName:''}${x.i.unitCost?' · estimativa R$ '+(x.need*x.i.unitCost).toFixed(2):''}`).join('\n')}`:'Nenhum item abaixo do estoque mínimo.');
     }
     function renderItemSupplierSelect(selected) {const el=document.getElementById('itemSupplierInput');if(!el)return;el.innerHTML='<option value="">Sem fornecedor vinculado</option>'+(state.suppliers||[]).map(v=>`<option value="${escapeHtml(v.id)}">${escapeHtml(v.name)}</option>`).join('');el.value=selected||'';}
+    function renderItemWarehouseSelect(selected) {const el=document.getElementById('itemQtyWarehouseInput');if(!el)return;const locations=state.warehouses&&state.warehouses.length?state.warehouses:['Depósito Principal'];el.innerHTML=locations.map(w=>`<option value="${escapeHtml(w)}">${escapeHtml(w)}</option>`).join('');el.value=locations.includes(selected)?selected:locations[0];}
     function renderItemAttachments() {const box=document.getElementById('itemAttachmentsList');if(!box)return;box.innerHTML=(state.tempItemAttachments||[]).map((a,i)=>{const data=String(a.data||''),safe=/^data:(application\/pdf|image\/(png|jpeg|gif|webp));base64,/i.test(data)?data:'#';return `<div class="flex justify-between gap-2"><a class="underline truncate" href="${safe}" target="_blank" rel="noopener">📎 ${escapeHtml(a.name||'Documento')}</a><button type="button" onclick="removeItemAttachment(${i})" class="text-red-300">Remover</button></div>`;}).join('')||'<span class="opacity-60">Nenhum documento anexado.</span>';}
     function removeItemAttachment(i){state.tempItemAttachments.splice(i,1);renderItemAttachments();}
     function handleItemAttachmentsUpload(event) {
       const files=Array.from(event.target.files||[]);event.target.value='';files.reduce((chain,file)=>chain.then(()=>new Promise(resolve=>{
-        if(!(file.type==='application/pdf'||file.type.startsWith('image/'))){showToast('Use apenas PDF ou imagem.');resolve();return;}
+        if(!(file.type==='application/pdf'||['image/png','image/jpeg','image/gif','image/webp'].includes(file.type))){showToast('Use PDF ou imagem PNG, JPEG, GIF ou WebP.');resolve();return;}
         const reader=new FileReader();reader.onload=()=>{const data=String(reader.result||''),attachment={name:file.name,type:file.type,data,addedAt:new Date().toISOString()};
           const editId=document.getElementById('itemEditId').value, candidate=JSON.parse(JSON.stringify(state.items)), found=candidate.find(i=>i.id===editId);
           if(found)found.attachments=[...(state.tempItemAttachments||[]),attachment];else candidate.push({id:'pending-attachment',attachments:[...(state.tempItemAttachments||[]),attachment]});
@@ -2710,7 +2716,8 @@
     function quickAdjustStock(id, delta) {
       const item = state.items.find(i => i.id === id);
       if (!item) return;
-      const warehouse=state.activeWarehouse&&state.activeWarehouse!=='TODOS'?state.activeWarehouse:(delta>0?(state.warehouses||['Depósito Principal'])[0]:null);
+      let warehouse=state.activeWarehouse&&state.activeWarehouse!=='TODOS'?state.activeWarehouse:'';
+      if(!warehouse){const locations=state.warehouses||['Depósito Principal'];const answer=prompt(`Qual depósito deve receber a alteração?\n${locations.map((w,i)=>`${i+1}. ${w} (saldo ${Number(normalizeWarehouseStock(item)[w]||0)})`).join('\n')}`, '1');if(answer===null)return;const n=Number(answer);if(!Number.isInteger(n)||n<1||n>locations.length){showToast('Depósito inválido; nenhum ajuste foi feito.');return;}warehouse=locations[n-1];}
       if(!adjustItemStock(item,delta,warehouse)){showToast('Saldo insuficiente neste depósito.');return;}
       persistAll();
       renderAll();
@@ -2738,7 +2745,7 @@
         document.getElementById('itemCalibrationInput').value = item.calibrationDate || '';
         state.tempItemAttachments = Array.isArray(item.attachments) ? JSON.parse(JSON.stringify(item.attachments)) : [];
         state.tempItemPhoto = item.photo || '';
-        renderItemSupplierSelect(item.supplierId || ''); renderItemAttachments();
+        renderItemSupplierSelect(item.supplierId || ''); renderItemWarehouseSelect(item.stockByWarehouse&&Object.keys(item.stockByWarehouse).length?Object.keys(item.stockByWarehouse)[0]:(state.warehouses||['Depósito Principal'])[0]); renderItemAttachments();
       } else {
         document.getElementById('itemModalTitle').textContent = '➕ Novo Item no Estoque';
         document.getElementById('itemNameInput').value = '';
@@ -2750,7 +2757,7 @@
         document.getElementById('itemMinStockInput').value = ''; document.getElementById('itemCostInput').value = ''; document.getElementById('itemLastPurchaseInput').value = '';
         document.getElementById('itemExpiryInput').value = ''; document.getElementById('itemCalibrationInput').value = '';
         state.tempItemAttachments = []; state.tempItemPhoto = '';
-        renderItemSupplierSelect(''); renderItemAttachments();
+        renderItemSupplierSelect(''); renderItemWarehouseSelect((state.warehouses||['Depósito Principal'])[0]); renderItemAttachments();
       }
       refreshItemPhotoPreview();
       document.getElementById('itemModal').classList.remove('hidden');
@@ -2825,8 +2832,8 @@
         return;
       }
       const editId = document.getElementById('itemEditId').value;
-      const minRaw=document.getElementById('itemMinStockInput').value, costRaw=document.getElementById('itemCostInput').value;
-      if ((minRaw!==''&&!Number.isFinite(Number(minRaw))) || (costRaw!==''&&!Number.isFinite(Number(costRaw))) || Number(minRaw)<0 || Number(costRaw)<0) { showToast('⚠️ Estoque mínimo e custo precisam ser números iguais ou maiores que zero.'); return; }
+      const minRaw=document.getElementById('itemMinStockInput').value, costRaw=document.getElementById('itemCostInput').value, qtyRaw=document.getElementById('itemQtyInput').value;
+      if ((minRaw!==''&&!Number.isFinite(Number(minRaw))) || (costRaw!==''&&!Number.isFinite(Number(costRaw))) || Number(minRaw)<0 || Number(costRaw)<0 || !Number.isFinite(Number(qtyRaw)) || Number(qtyRaw)<0) { showToast('⚠️ Quantidade, estoque mínimo e custo precisam ser números válidos iguais ou maiores que zero.'); return; }
       const payload = {
         name,
         category: document.getElementById('itemCategoryInput').value,
@@ -2848,11 +2855,13 @@
         showToast('⚠️ Esse código de barras já está cadastrado em outro item. Confira antes de salvar.');
         return;
       }
-      if (editId) {
-        const idx = state.items.findIndex(i => i.id === editId);
-        if (idx !== -1) { const prior=state.items[idx]; setItemTotalStock(prior,payload.qty); payload.stockByWarehouse={...prior.stockByWarehouse}; state.items[idx]={...prior,...payload}; }
-      } else { const byWh={}; byWh[state.warehouses[0]]=payload.qty; state.items.unshift({ id:'itm-'+Date.now(), ...payload, stockByWarehouse:byWh }); }
-
+      const idx=editId?state.items.findIndex(i=>i.id===editId):-1;
+      const candidateItems=JSON.parse(JSON.stringify(state.items));
+      if(editId){if(idx<0){showToast('Item não encontrado; nenhuma alteração foi salva.');return;}const prior=candidateItems[idx];if(!setItemTotalStock(prior,payload.qty,document.getElementById('itemQtyWarehouseInput').value)){showToast('Saldo insuficiente no depósito selecionado para reduzir a quantidade; nenhum dado foi alterado.');return;}payload.stockByWarehouse={...prior.stockByWarehouse};candidateItems[idx]={...prior,...payload};}
+      else {const byWh={};byWh[document.getElementById('itemQtyWarehouseInput').value||'Depósito Principal']=payload.qty;candidateItems.unshift({id:'itm-'+Date.now(),...payload,stockByWarehouse:byWh});}
+      const candidatePayload=bioPayloadFromState();candidatePayload.items=candidateItems;const serializedBytes=new TextEncoder().encode(JSON.stringify(candidatePayload)).length;
+      if(serializedBytes>700000){showToast('O cadastro passaria do limite seguro para sincronizar (700 KB). Reduza anexos/fotos; item e estoque não foram alterados.');return;}
+      state.items=candidateItems;
       persistAll();
       closeItemModal();
       renderAll();
